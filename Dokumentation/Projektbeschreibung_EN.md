@@ -4,6 +4,14 @@
 
 A tabletop device for the bathroom: it shows water usage live, warns you when it gets too much, and doubles as a clock, weather station and music player.
 
+## Key to symbols
+
+| Symbol | Meaning |
+|---|---|
+| ![Warning sign: dangerous voltage](bilder/warnung_spannung.svg) | **Danger:** dangerous voltage, risk of fatal electric shock. Warning sign W012 “Warning; Electricity” according to ISO 7010 |
+| ![General warning sign](bilder/warnung_allgemein.svg) | **Caution:** the device or its components can be damaged. W001 “General warning sign” according to ISO 7010 |
+| ![Stop sign](bilder/zeichen_stopp.svg) | **Note:** important information, be sure to read and follow it |
+
 ## 1. What is it for?
 
 The water usage display sits in the bathroom and shows **live, while you shower or run a tap, how much water has already flowed**. If a configurable amount is exceeded, or the water runs for too long, the device sounds a ringtone that gradually gets louder.

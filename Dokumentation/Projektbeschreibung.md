@@ -4,6 +4,14 @@
 
 Tischgerät für das Bad: zeigt den Wasserverbrauch live, warnt bei zu viel und ist nebenbei Uhr, Wetterstation und Musikspieler.
 
+## Zeichenerklärung
+
+| Zeichen | Bedeutung |
+|---|---|
+| ![Warnzeichen: gefährliche elektrische Spannung](bilder/warnung_spannung.svg) | **Achtung:** gefährliche elektrische Spannung, Lebensgefahr durch Stromschlag. Warnzeichen W012 „Warnung vor elektrischer Spannung“ nach DIN EN ISO 7010 |
+| ![Allgemeines Warnzeichen](bilder/warnung_allgemein.svg) | **Vorsicht:** Gerät oder Bauteile können beschädigt werden. W001 „Allgemeines Warnzeichen“ nach DIN EN ISO 7010 |
+| ![Stopp-Zeichen](bilder/zeichen_stopp.svg) | **Beachten:** wichtiger Hinweis, unbedingt lesen und einhalten |
+
 ## 1. Wozu dient das Gerät?
 
 Die Wasserverbrauch-Anzeige steht im Bad und zeigt **während des Duschens oder Zapfens live, wie viel Wasser schon gelaufen ist**. Wird eine einstellbare Menge überschritten oder läuft das Wasser zu lange, meldet sich das Gerät mit einem Klingelton, der allmählich lauter wird.

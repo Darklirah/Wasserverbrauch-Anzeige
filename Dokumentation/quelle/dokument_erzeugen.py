@@ -52,7 +52,7 @@ aside{border-radius:8px;padding:13px 18px;margin:18px 0;background:color-mix(in 
 .schritt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:18px 0 8px;border-top:1px solid var(--l)}.schritt>b{width:36px;height:36px;border-radius:50%;background:var(--a);color:var(--k);display:grid;place-items:center}.schritt h3{margin:4px 0 6px}@media(max-width:639px){.schritt{grid-template-columns:1fr;gap:8px}}
 dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:#fff;border-radius:8px}dialog img{width:auto;max-width:96vw;max-height:96vh;min-width:min(90vw,700px);object-fit:contain;cursor:zoom-out}dialog::backdrop{background:#000b}
 pre{background:var(--code);border-radius:8px;padding:12px 16px;overflow-x:auto;font-size:15px}pre code{padding:0;background:none}header .spr{font-size:16px;margin-top:10px}a{color:var(--a)}
-.inhalt{list-style:none;padding:0;margin:0}.inhalt li{margin:0;border-top:1px solid var(--l)}.inhalt li:first-child{border:0}.inhalt a{display:flex;gap:16px;padding:13px 0;font-size:19px;text-decoration:none;color:var(--t)}.inhalt a:hover,.inhalt a:focus-visible{color:var(--a)}.inhalt b{color:var(--a)}nav a[aria-current]{background:var(--a);border-color:var(--a);color:var(--k)}.blatt{justify-content:space-between;margin:0}
+.erkl{list-style:none;padding:0;margin:0;max-width:none}.erkl li{display:flex;gap:20px;align-items:center;margin:0 0 14px}.erkl li:last-child{margin:0}.erkl img{width:72px;flex:none}.inhalt{list-style:none;padding:0;margin:0}.inhalt li{margin:0;border-top:1px solid var(--l)}.inhalt li:first-child{border:0}.inhalt a{display:flex;gap:16px;padding:13px 0;font-size:19px;text-decoration:none;color:var(--t)}.inhalt a:hover,.inhalt a:focus-visible{color:var(--a)}.inhalt b{color:var(--a)}nav a[aria-current]{background:var(--a);border-color:var(--a);color:var(--k)}.blatt{justify-content:space-between;margin:0}
 @media print{body{background:#fff;font-size:11pt}section{border:0;padding:0}nav{display:none}figure,aside,tr{break-inside:avoid}h2,h3{break-after:avoid}}"""
 JS="""const d=document.querySelector('dialog'),g=d.firstElementChild;document.querySelectorAll('a.z').forEach(a=>a.onclick=e=>{e.preventDefault();const i=a.firstElementChild;g.src=i.src;g.alt=i.alt;d.showModal()});d.onclick=()=>d.close()"""
 
@@ -82,9 +82,12 @@ def beschreibung(textdatei,ziel):
         (ordner/name(SPRACHE,i)).write_text(seite(f"{i+1}. {TOC[i]} – {TITEL}",kopf,teil+f'<nav class="blatt">{vor}{nach}</nav>'),encoding="utf-8")
     liste="".join(f'<li><a href="kapitel/{name(SPRACHE,i)}"><b>{i+1}</b>{fmt(t)}</a></li>' for i,t in enumerate(TOC))
     kopf=f'<h1>{TITEL}</h1><p>{UNTER}</p><p class="spr"><a href="{a}.html">{at}</a></p>'
+    zt,z1,z2,*zz=ZEICHEN
+    legende=f'<section><h2>{zt}</h2><ul class="erkl">'+"".join(f'<li><img src="bilder/{n}" alt="{b}"><span>{fmt(t)}</span></li>' for n,b,t in zz)+"</ul></section>"
+    legmd=f"\n## {zt}\n\n| {z1} | {z2} |\n|---|---|\n"+"".join(f"| ![{b}](bilder/{n}) | {t} |\n" for n,b,t in zz)
     foto="The finished device" if en else "Das fertige Gerät"
-    (Z/f"{ziel}.html").write_text(seite(TITEL,kopf,f'<section><h2>{"Contents" if en else "Inhalt"}</h2><ol class="inhalt">{liste}</ol></section><div class="bilder n1"><figure><a href="#" class="z"><img src="bilder/foto_vorn.jpg" alt="{foto}"></a></figure></div>'),encoding="utf-8")
-    (Z/f"{ziel}.md").write_text(f"# {TITEL}\n\n[{at}]({a}.md)\n\n{UNTER}\n"+"\n".join(M),encoding="utf-8")
+    (Z/f"{ziel}.html").write_text(seite(TITEL,kopf,legende+f'<section><h2>{"Contents" if en else "Inhalt"}</h2><ol class="inhalt">{liste}</ol></section><div class="bilder n1"><figure><a href="#" class="z"><img src="bilder/foto_vorn.jpg" alt="{foto}"></a></figure></div>'),encoding="utf-8")
+    (Z/f"{ziel}.md").write_text(f"# {TITEL}\n\n[{at}]({a}.md)\n\n{UNTER}\n"+legmd+"\n".join(M),encoding="utf-8")
 
 def readme():
     lies("text_readme.py","Dokumentation/bilder/",False,False); R=Z.parent

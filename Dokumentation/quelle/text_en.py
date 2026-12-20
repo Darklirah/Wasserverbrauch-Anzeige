@@ -1,6 +1,10 @@
 SPRACHE="en"; TITEL="Water Usage Display"
 UNTER="A tabletop device for the bathroom: it shows water usage live, warns you when it gets too much, and doubles as a clock, weather station and music player."
 ANDERE=("Projektbeschreibung","Deutsche Version")
+ZEICHEN=("Key to symbols","Symbol","Meaning",
+ ("warnung_spannung.svg","Warning sign: dangerous voltage","**Danger:** dangerous voltage, risk of fatal electric shock. Warning sign W012 “Warning; Electricity” according to ISO 7010"),
+ ("warnung_allgemein.svg","General warning sign","**Caution:** the device or its components can be damaged. W001 “General warning sign” according to ISO 7010"),
+ ("zeichen_stopp.svg","Stop sign","**Note:** important information, be sure to read and follow it"))
 
 kap("What is it for?")
 p("The water usage display sits in the bathroom and shows **live, while you shower or run a tap, how much water has already flowed**. If a configurable amount is exceeded, or the water runs for too long, the device sounds a ringtone that gradually gets louder.")

@@ -1,6 +1,10 @@
 SPRACHE="de"; TITEL="Wasserverbrauch-Anzeige"
 UNTER="Tischgerät für das Bad: zeigt den Wasserverbrauch live, warnt bei zu viel und ist nebenbei Uhr, Wetterstation und Musikspieler."
 ANDERE=("Projektbeschreibung_EN","English version")
+ZEICHEN=("Zeichenerklärung","Zeichen","Bedeutung",
+ ("warnung_spannung.svg","Warnzeichen: gefährliche elektrische Spannung","**Achtung:** gefährliche elektrische Spannung, Lebensgefahr durch Stromschlag. Warnzeichen W012 „Warnung vor elektrischer Spannung“ nach DIN EN ISO 7010"),
+ ("warnung_allgemein.svg","Allgemeines Warnzeichen","**Vorsicht:** Gerät oder Bauteile können beschädigt werden. W001 „Allgemeines Warnzeichen“ nach DIN EN ISO 7010"),
+ ("zeichen_stopp.svg","Stopp-Zeichen","**Beachten:** wichtiger Hinweis, unbedingt lesen und einhalten"))
 
 kap("Wozu dient das Gerät?")
 p("Die Wasserverbrauch-Anzeige steht im Bad und zeigt **während des Duschens oder Zapfens live, wie viel Wasser schon gelaufen ist**. Wird eine einstellbare Menge überschritten oder läuft das Wasser zu lange, meldet sich das Gerät mit einem Klingelton, der allmählich lauter wird.")
