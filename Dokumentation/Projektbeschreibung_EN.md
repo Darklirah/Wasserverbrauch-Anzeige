@@ -160,10 +160,65 @@ There are three switches for testing: **Testlauf** (test run) simulates drawing 
 | Sensor | SHT31 board, 10.5 × 13 mm, I²C address 0x44 |
 | Wiring | 4 thin wires with plug for the sensor, 2-core speaker cable approx. 1 × 2 mm |
 
-For the amplifier (NS4168) on the display board to output sound, the solder bridges must be moved from **R25–R27 to R21–R23**.
+The display has to be modified before assembly, see the next chapter.
 
 
-## 4. 3D printing notes
+## 4. Modifying the display
+
+The display is sold as a switch module with relay connections. Sound, the sensor and the slim case require three changes: the audio output is re-soldered, the large connector is removed, and the serial port is used as a second I²C bus.
+
+> **Disconnect the power first**  
+> Unplug USB. Wall versions with relays have a mains voltage base: separate the display from it before any work and never plug it back on. Afterwards the display is powered via USB-C only.
+
+![Back of the display board, simplified sketch. Red: removed, green: used](bilder/umbau_platine.svg)
+*Back of the display board, simplified sketch. Red: removed, green: used*
+
+1. Speaker connector P7, labelled “speak”
+2. Solder bridges for the audio output, enlarged on the right
+3. Large connector H1: removed
+4. Serial port P1: the sensor is connected here
+
+
+### Enabling the audio output
+
+As delivered, GPIO1, GPIO2 and GPIO40 lead to the relays. The NS4168 amplifier is already on the board but not connected.
+
+- **Desolder** the three 0 Ω bridges **R25, R26 and R27** and solder them to the neighbouring positions **R21, R22 and R23**.
+- Check with a multimeter: R21–R23 have continuity, R25–R27 are open, and there is no short between neighbouring positions.
+- Plug the speaker into P7. **Do not connect either wire to GND**, because the amplifier has a bridged output.
+- The relays can no longer be used afterwards.
+
+
+### Removing the large connector
+
+The 8-pin socket header **H1** (2 × 4 contacts) sticks out at the back and does not fit into the space behind the display, which is only 5 mm deep. It is therefore desoldered. Then check the pads for shorts, because 5 V and GND are close to the GPIOs there.
+
+Nothing is lost: GPIO1, GPIO2 and GPIO40 are now needed by the amplifier. RX, TX, GND and 5 V are also available on the small connector P1.
+
+
+### Serial port as a second I²C bus
+
+The first I²C bus belongs to the touchscreen. The serial port P1 is repurposed for the SHT31: **TX becomes SDA, RX becomes SCL**. This is purely a firmware setting; nothing has to be changed on the board.
+
+- P1 supplies **5 V**. The sensor board must be suitable for 5 V on `VIN` and must have no more than 3.3 V on `SDA` and `SCL`.
+- The serial log is switched off because it uses the same pins. The log is available over Wi-Fi instead.
+- For flashing via USB it is best to unplug the sensor, because USB also uses RX and TX. It does not interfere with updates over Wi-Fi.
+
+
+### GPIOs used
+
+| Function | Signal | GPIO |
+|---|---|---|
+| Sound (I²S to the NS4168) | BCLK | GPIO1 |
+|  | LRCLK | GPIO2 |
+|  | DATA | GPIO40 |
+| Sensor, second I²C bus (P1), 50 kHz | SDA | GPIO43 (TX) |
+|  | SCL | GPIO44 (RX) |
+| Touchscreen, first I²C bus (unchanged) | SDA | GPIO19 |
+|  | SCL | GPIO45 |
+
+
+## 5. 3D printing notes
 
 All parts are provided as STEP files, **already in print orientation**, in the folder `CAD/Guition480_Gehaeuse/Druckteile`. Two files are enough for the whole set:
 
@@ -233,7 +288,7 @@ An elephant foot compensation of 0.2 mm helps against a squashed first layer. It
 *Sensor latch with three teeth*
 
 
-## 5. Preparing the sensor: solder the wires from the back
+## 6. Preparing the sensor: solder the wires from the back
 
 > **Read before assembly**  
 > The four wires must come from the **back** of the board, that is, the side with the capacitors and resistors. The sensor chip sits on the **front**. Only then does the sensor latch fit.
@@ -253,12 +308,12 @@ Inside the case the sensor chip faces outwards towards the slots. The back of th
 
 ### Pin assignment
 
-| Board | Wire colour in the photo | Display board |
+| Board | Wire colour in the photo | Display board, connector P1 |
 |---|---|---|
 | `SDA` | green | TX (GPIO43) |
 | `SCL` | yellow | RX (GPIO44) |
 | `GND` | black | GND |
-| `VIN` | red | Supply on the same connector |
+| `VIN` | red | +5V |
 
 On the board, SDA is labelled “SAA/RH”. What counts is the assignment, not the wire colour: check your own connector before switching on for the first time.
 
@@ -275,7 +330,7 @@ On the board, SDA is labelled “SAA/RH”. What counts is the assignment, not t
 > On the photographed device all wires are soldered to the **front**, because the sensor latch is not used there. The display and the wires hold the sensor in position. If you want to use the latch, solder the wires from the back as shown in the CAD images above.
 
 
-## 6. Assembly
+## 7. Assembly
 
 ![All parts in the direction of assembly](bilder/explosion.png)
 *All parts in the direction of assembly*
@@ -290,7 +345,7 @@ On the board, SDA is labelled “SAA/RH”. What counts is the assignment, not t
 8. Display
 9. Four feet
 
-**Have these ready:** supports removed, solder bridges on the display moved, firmware flashed, sensor wires soldered from the back. It is best to connect everything loosely once before assembly and check it with **Piepton-Test** (beep test) and the “Innen … °C” (indoor) reading.
+**Have these ready:** supports removed, display modified (audio output, connector H1), firmware flashed, sensor wires soldered from the back. It is best to connect everything loosely once before assembly and check it with **Piepton-Test** (beep test) and the “Innen … °C” (indoor) reading.
 
 
 ### Step 1: Feed the speaker cable through

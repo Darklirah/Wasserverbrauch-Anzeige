@@ -157,10 +157,65 @@ Zum Prüfen gibt es drei Schalter: **Testlauf** simuliert eine Zapfung bis 80 L 
 | Sensor | SHT31-Platine, 10,5 × 13 mm, I²C-Adresse 0x44 |
 | Leitungen | 4 dünne Adern mit Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm |
 
-Damit der Verstärker (NS4168) auf dem Display-Board Ton ausgibt, müssen die Lötbrücken **R25–R27 nach R21–R23** umgesetzt werden.
+Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel.
 
 
-## 4. Hinweise zum 3D-Druck
+## 4. Umbau des Displays
+
+Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind drei Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt und der serielle Anschluss als zweiter I²C-Bus genutzt.
+
+> **Zuerst spannungsfrei machen**  
+> USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel: Das Display vor allen Arbeiten davon trennen und nie wieder darauf stecken. Es wird danach nur noch über USB-C versorgt.
+
+![Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt](bilder/umbau_platine.svg)
+*Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt*
+
+1. Lautsprecheranschluss P7, Aufdruck „speak“
+2. Lötbrücken für den Tonausgang, rechts vergrößert
+3. Großer Stecker H1: wird entfernt
+4. Serieller Anschluss P1: hier kommt der Sensor dran
+
+
+### Tonausgang freischalten
+
+Ab Werk führen die Leitungen GPIO1, GPIO2 und GPIO40 zu den Relais. Der Verstärker NS4168 sitzt schon auf dem Board, ist aber nicht verbunden.
+
+- Die drei 0-Ω-Brücken **R25, R26 und R27 auslöten** und auf den Nachbarplätzen **R21, R22 und R23 einlöten**.
+- Mit dem Multimeter prüfen: R21–R23 haben Durchgang, R25–R27 sind offen, kein Kurzschluss zwischen den Nachbarplätzen.
+- Den Lautsprecher an P7 anstecken. **Keine der beiden Adern mit GND verbinden**, der Verstärker hat einen Brückenausgang.
+- Die Relais lassen sich danach nicht mehr verwenden.
+
+
+### Großen Stecker entfernen
+
+Die 8-polige Buchsenleiste **H1** (2 × 4 Kontakte) steht nach hinten ab und passt nicht in den nur 5 mm tiefen Freiraum hinter dem Display. Deshalb wird sie ausgelötet. Danach die Lötflächen auf Kurzschlüsse prüfen, denn 5 V und GND liegen dort dicht bei den GPIOs.
+
+Verloren geht dadurch nichts: GPIO1, GPIO2 und GPIO40 braucht jetzt der Verstärker. RX, TX, GND und 5 V gibt es auch am kleinen Stecker P1.
+
+
+### Serielle Schnittstelle als zweiter I²C-Bus
+
+Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Anschluss P1 umgenutzt: **TX wird zu SDA, RX wird zu SCL**. Das ist reine Einstellung in der Firmware, am Board muss dafür nichts geändert werden.
+
+- An P1 liegen **5 V** an. Die Sensorplatine muss für 5 V an `VIN` geeignet sein und darf an `SDA` und `SCL` höchstens 3,3 V haben.
+- Das serielle Log ist abgeschaltet, weil es dieselben Pins benutzt. Das Log kommt stattdessen über WLAN.
+- Zum Flashen über USB den Sensor am besten abziehen, denn auch USB läuft über RX und TX. Updates über WLAN stört er nicht.
+
+
+### Verwendete GPIOs
+
+| Funktion | Signal | GPIO |
+|---|---|---|
+| Ton (I²S zum NS4168) | BCLK | GPIO1 |
+|  | LRCLK | GPIO2 |
+|  | DATA | GPIO40 |
+| Sensor, zweiter I²C-Bus (P1), 50 kHz | SDA | GPIO43 (TX) |
+|  | SCL | GPIO44 (RX) |
+| Touchscreen, erster I²C-Bus (unverändert) | SDA | GPIO19 |
+|  | SCL | GPIO45 |
+
+
+## 5. Hinweise zum 3D-Druck
 
 Alle Teile liegen als STEP-Datei **bereits in Drucklage** im Ordner `CAD/Guition480_Gehaeuse/Druckteile`. Für den ganzen Satz reichen zwei Dateien:
 
@@ -230,7 +285,7 @@ Gegen eine breit gedrückte erste Schicht hilft ein Ausgleich (Elephant Foot) vo
 *Sensorriegel mit drei Zähnen*
 
 
-## 5. Sensor vorbereiten: Leitungen von der Rückseite anlöten
+## 6. Sensor vorbereiten: Leitungen von der Rückseite anlöten
 
 > **Vor dem Einbau beachten**  
 > Die vier Leitungen müssen von der **Rückseite** der Platine kommen, also von der Seite mit den Kondensatoren und Widerständen. Der Messchip sitzt auf der **Vorderseite**. Nur so passt der Sensorriegel.
@@ -250,12 +305,12 @@ Im Gehäuse zeigt der Messchip nach außen zu den Schlitzen. Die Rückseite der 
 
 ### Anschlussbelegung
 
-| Platine | Aderfarbe im Foto | Display-Board |
+| Platine | Aderfarbe im Foto | Display-Board, Stecker P1 |
 |---|---|---|
 | `SDA` | grün | TX (GPIO43) |
 | `SCL` | gelb | RX (GPIO44) |
 | `GND` | schwarz | GND |
-| `VIN` | rot | Versorgung am selben Stecker |
+| `VIN` | rot | +5V |
 
 Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Belegung, nicht die Aderfarbe: Vor dem ersten Einschalten am eigenen Stecker nachprüfen.
 
@@ -272,7 +327,7 @@ Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Beleg
 > Beim fotografierten Gerät sind alle Leitungen auf der **Vorderseite** angelötet, weil der Sensorriegel dort nicht verwendet wird. Das Display und die Leitungen halten den Sensor in Position. Wer den Riegel nutzen will, lötet die Leitungen von der Rückseite an, wie in den CAD-Bildern oben.
 
 
-## 6. Zusammenbau
+## 7. Zusammenbau
 
 ![Alle Teile in Einbaurichtung](bilder/explosion.png)
 *Alle Teile in Einbaurichtung*
@@ -287,7 +342,7 @@ Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Beleg
 8. Display
 9. Vier Füße
 
-**Vorbereitet sein sollten:** Stützen entfernt, Lötbrücken am Display umgesetzt, Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.
+**Vorbereitet sein sollten:** Stützen entfernt, Display umgebaut (Tonausgang, Stecker H1), Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.
 
 
 ### Schritt 1: Lautsprecherkabel durchführen

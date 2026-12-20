@@ -54,7 +54,27 @@ tab(("Bauteil","Angabe"),
  ("Lautsprecher","Ø 40 mm, 20 mm tief: [verbautes Modell bei Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)"),
  ("Sensor","SHT31-Platine, 10,5 × 13 mm, I²C-Adresse 0x44"),
  ("Leitungen","4 dünne Adern mit Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm"))
-p("Damit der Verstärker (NS4168) auf dem Display-Board Ton ausgibt, müssen die Lötbrücken **R25–R27 nach R21–R23** umgesetzt werden.")
+p("Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel.")
+
+kap("Umbau des Displays")
+p("Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind drei Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt und der serielle Anschluss als zweiter I²C-Bus genutzt.")
+note("danger","Zuerst spannungsfrei machen","USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel: Das Display vor allen Arbeiten davon trennen und nie wieder darauf stecken. Es wird danach nur noch über USB-C versorgt.")
+bild(("umbau_platine.svg","Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt"))
+leg("Lautsprecheranschluss P7, Aufdruck „speak“","Lötbrücken für den Tonausgang, rechts vergrößert","Großer Stecker H1: wird entfernt","Serieller Anschluss P1: hier kommt der Sensor dran")
+h3("Tonausgang freischalten")
+p("Ab Werk führen die Leitungen GPIO1, GPIO2 und GPIO40 zu den Relais. Der Verstärker NS4168 sitzt schon auf dem Board, ist aber nicht verbunden.")
+ul("Die drei 0-Ω-Brücken **R25, R26 und R27 auslöten** und auf den Nachbarplätzen **R21, R22 und R23 einlöten**.","Mit dem Multimeter prüfen: R21–R23 haben Durchgang, R25–R27 sind offen, kein Kurzschluss zwischen den Nachbarplätzen.","Den Lautsprecher an P7 anstecken. **Keine der beiden Adern mit GND verbinden**, der Verstärker hat einen Brückenausgang.","Die Relais lassen sich danach nicht mehr verwenden.")
+h3("Großen Stecker entfernen")
+p("Die 8-polige Buchsenleiste **H1** (2 × 4 Kontakte) steht nach hinten ab und passt nicht in den nur 5 mm tiefen Freiraum hinter dem Display. Deshalb wird sie ausgelötet. Danach die Lötflächen auf Kurzschlüsse prüfen, denn 5 V und GND liegen dort dicht bei den GPIOs.")
+p("Verloren geht dadurch nichts: GPIO1, GPIO2 und GPIO40 braucht jetzt der Verstärker. RX, TX, GND und 5 V gibt es auch am kleinen Stecker P1.")
+h3("Serielle Schnittstelle als zweiter I²C-Bus")
+p("Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Anschluss P1 umgenutzt: **TX wird zu SDA, RX wird zu SCL**. Das ist reine Einstellung in der Firmware, am Board muss dafür nichts geändert werden.")
+ul("An P1 liegen **5 V** an. Die Sensorplatine muss für 5 V an `VIN` geeignet sein und darf an `SDA` und `SCL` höchstens 3,3 V haben.","Das serielle Log ist abgeschaltet, weil es dieselben Pins benutzt. Das Log kommt stattdessen über WLAN.","Zum Flashen über USB den Sensor am besten abziehen, denn auch USB läuft über RX und TX. Updates über WLAN stört er nicht.")
+h3("Verwendete GPIOs")
+tab(("Funktion","Signal","GPIO"),
+ ("Ton (I²S zum NS4168)","BCLK","GPIO1"),("","LRCLK","GPIO2"),("","DATA","GPIO40"),
+ ("Sensor, zweiter I²C-Bus (P1), 50 kHz","SDA","GPIO43 (TX)"),("","SCL","GPIO44 (RX)"),
+ ("Touchscreen, erster I²C-Bus (unverändert)","SDA","GPIO19"),("","SCL","GPIO45"))
 
 kap("Hinweise zum 3D-Druck")
 p("Alle Teile liegen als STEP-Datei **bereits in Drucklage** im Ordner `CAD/Guition480_Gehaeuse/Druckteile`. Für den ganzen Satz reichen zwei Dateien:")
@@ -85,7 +105,7 @@ p("Im Gehäuse zeigt der Messchip nach außen zu den Schlitzen. Die Rückseite d
 bild(("platine_richtig.png","So ist es richtig: Leitungen auf der Rückseite, der rote Riegel sitzt frei vor der Kante"),("platine_richtig2.png","Dieselbe Platine von der Vorderseite: Hier sind nur die Lötpunkte zu sehen"))
 ul("Adern von der Rückseite durch die Löcher stecken und verlöten.","Überstehende Drahtenden auf der **Vorderseite** kurz abschneiden. Dort sind nur etwa 1,3 mm Platz.","Beim Löten darf kein Flussmittel und kein Reiniger an die Messöffnung des Sensors kommen.")
 h3("Anschlussbelegung")
-tab(("Platine","Aderfarbe im Foto","Display-Board"),("`SDA`","grün","TX (GPIO43)"),("`SCL`","gelb","RX (GPIO44)"),("`GND`","schwarz","GND"),("`VIN`","rot","Versorgung am selben Stecker"))
+tab(("Platine","Aderfarbe im Foto","Display-Board, Stecker P1"),("`SDA`","grün","TX (GPIO43)"),("`SCL`","gelb","RX (GPIO44)"),("`GND`","schwarz","GND"),("`VIN`","rot","+5V"))
 p("Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Belegung, nicht die Aderfarbe: Vor dem ersten Einschalten am eigenen Stecker nachprüfen.")
 bild(("foto_platine_rueck.jpg","Rückseite mit Kondensatoren und Widerständen: Von hier sollen die Leitungen kommen"),("foto_platine_chip.jpg","Vorderseite mit Beschriftung und Messchip"),("foto_platine_seite.jpg","Von der Seite: rechts die Vorderseite mit dem Chip, links die Rückseite"))
 note("warn","Die Fotos zeigen den Einbau ohne Riegel","Beim fotografierten Gerät sind alle Leitungen auf der **Vorderseite** angelötet, weil der Sensorriegel dort nicht verwendet wird. Das Display und die Leitungen halten den Sensor in Position. Wer den Riegel nutzen will, lötet die Leitungen von der Rückseite an, wie in den CAD-Bildern oben.")
@@ -93,7 +113,7 @@ note("warn","Die Fotos zeigen den Einbau ohne Riegel","Beim fotografierten Gerä
 kap("Zusammenbau")
 bild(("explosion.png","Alle Teile in Einbaurichtung"))
 leg("Cover","Lautsprecher","TPU-Dichtung für den Lautsprecher","Ständer","SHT31-Sensorplatine","Sensorriegel","Kabelstopfen","Display","Vier Füße")
-p("**Vorbereitet sein sollten:** Stützen entfernt, Lötbrücken am Display umgesetzt, Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.")
+p("**Vorbereitet sein sollten:** Stützen entfernt, Display umgebaut (Tonausgang, Stecker H1), Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.")
 schritt(1,"Lautsprecherkabel durchführen",lambda:p("Das Kabel durch die kleine Öffnung in der Wand hinter dem Display führen und hinten durch die Lautsprecheröffnung herausziehen. Den Stecker auf der Display-Seite lassen."))
 schritt(2,"Lautsprecher anlöten",lambda:p("Das Kabel an den Lautsprecher löten. Die Anschlüsse zeigen später nach **unten** in die Ausbuchtung."))
 schritt(3,"Dichtung und Lautsprecher einsetzen",lambda:p("Den Lautsprecher in die TPU-Dichtung drücken. Das Kabel läuft durch die Kerbe der Dichtung. Beides zusammen in die Tasche setzen, Anschlüsse nach unten."))

@@ -55,7 +55,27 @@ tab(("Part","Details"),
  ("Speaker","Ø 40 mm, 20 mm deep: [model used, on Amazon Germany (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)"),
  ("Sensor","SHT31 board, 10.5 × 13 mm, I²C address 0x44"),
  ("Wiring","4 thin wires with plug for the sensor, 2-core speaker cable approx. 1 × 2 mm"))
-p("For the amplifier (NS4168) on the display board to output sound, the solder bridges must be moved from **R25–R27 to R21–R23**.")
+p("The display has to be modified before assembly, see the next chapter.")
+
+kap("Modifying the display")
+p("The display is sold as a switch module with relay connections. Sound, the sensor and the slim case require three changes: the audio output is re-soldered, the large connector is removed, and the serial port is used as a second I²C bus.")
+note("danger","Disconnect the power first","Unplug USB. Wall versions with relays have a mains voltage base: separate the display from it before any work and never plug it back on. Afterwards the display is powered via USB-C only.")
+bild(("umbau_platine.svg","Back of the display board, simplified sketch. Red: removed, green: used"))
+leg("Speaker connector P7, labelled “speak”","Solder bridges for the audio output, enlarged on the right","Large connector H1: removed","Serial port P1: the sensor is connected here")
+h3("Enabling the audio output")
+p("As delivered, GPIO1, GPIO2 and GPIO40 lead to the relays. The NS4168 amplifier is already on the board but not connected.")
+ul("**Desolder** the three 0 Ω bridges **R25, R26 and R27** and solder them to the neighbouring positions **R21, R22 and R23**.","Check with a multimeter: R21–R23 have continuity, R25–R27 are open, and there is no short between neighbouring positions.","Plug the speaker into P7. **Do not connect either wire to GND**, because the amplifier has a bridged output.","The relays can no longer be used afterwards.")
+h3("Removing the large connector")
+p("The 8-pin socket header **H1** (2 × 4 contacts) sticks out at the back and does not fit into the space behind the display, which is only 5 mm deep. It is therefore desoldered. Then check the pads for shorts, because 5 V and GND are close to the GPIOs there.")
+p("Nothing is lost: GPIO1, GPIO2 and GPIO40 are now needed by the amplifier. RX, TX, GND and 5 V are also available on the small connector P1.")
+h3("Serial port as a second I²C bus")
+p("The first I²C bus belongs to the touchscreen. The serial port P1 is repurposed for the SHT31: **TX becomes SDA, RX becomes SCL**. This is purely a firmware setting; nothing has to be changed on the board.")
+ul("P1 supplies **5 V**. The sensor board must be suitable for 5 V on `VIN` and must have no more than 3.3 V on `SDA` and `SCL`.","The serial log is switched off because it uses the same pins. The log is available over Wi-Fi instead.","For flashing via USB it is best to unplug the sensor, because USB also uses RX and TX. It does not interfere with updates over Wi-Fi.")
+h3("GPIOs used")
+tab(("Function","Signal","GPIO"),
+ ("Sound (I²S to the NS4168)","BCLK","GPIO1"),("","LRCLK","GPIO2"),("","DATA","GPIO40"),
+ ("Sensor, second I²C bus (P1), 50 kHz","SDA","GPIO43 (TX)"),("","SCL","GPIO44 (RX)"),
+ ("Touchscreen, first I²C bus (unchanged)","SDA","GPIO19"),("","SCL","GPIO45"))
 
 kap("3D printing notes")
 p("All parts are provided as STEP files, **already in print orientation**, in the folder `CAD/Guition480_Gehaeuse/Druckteile`. Two files are enough for the whole set:")
@@ -86,7 +106,7 @@ p("Inside the case the sensor chip faces outwards towards the slots. The back of
 bild(("platine_richtig.png","Correct: wires on the back, the red latch sits freely in front of the edge"),("platine_richtig2.png","The same board from the front: only the solder joints are visible here"))
 ul("Insert the wires through the holes from the back and solder them.","Trim protruding wire ends on the **front**. There is only about 1.3 mm of space there.","Keep flux and cleaning agents away from the sensor's measuring opening while soldering.")
 h3("Pin assignment")
-tab(("Board","Wire colour in the photo","Display board"),("`SDA`","green","TX (GPIO43)"),("`SCL`","yellow","RX (GPIO44)"),("`GND`","black","GND"),("`VIN`","red","Supply on the same connector"))
+tab(("Board","Wire colour in the photo","Display board, connector P1"),("`SDA`","green","TX (GPIO43)"),("`SCL`","yellow","RX (GPIO44)"),("`GND`","black","GND"),("`VIN`","red","+5V"))
 p("On the board, SDA is labelled “SAA/RH”. What counts is the assignment, not the wire colour: check your own connector before switching on for the first time.")
 bild(("foto_platine_rueck.jpg","Back with capacitors and resistors: the wires should come from here"),("foto_platine_chip.jpg","Front with labels and sensor chip"),("foto_platine_seite.jpg","From the side: front with the chip on the right, back on the left"))
 note("warn","The photos show assembly without the latch","On the photographed device all wires are soldered to the **front**, because the sensor latch is not used there. The display and the wires hold the sensor in position. If you want to use the latch, solder the wires from the back as shown in the CAD images above.")
@@ -94,7 +114,7 @@ note("warn","The photos show assembly without the latch","On the photographed de
 kap("Assembly")
 bild(("explosion.png","All parts in the direction of assembly"))
 leg("Cover","Speaker","TPU gasket for the speaker","Stand","SHT31 sensor board","Sensor latch","Cable plug","Display","Four feet")
-p("**Have these ready:** supports removed, solder bridges on the display moved, firmware flashed, sensor wires soldered from the back. It is best to connect everything loosely once before assembly and check it with **Piepton-Test** (beep test) and the “Innen … °C” (indoor) reading.")
+p("**Have these ready:** supports removed, display modified (audio output, connector H1), firmware flashed, sensor wires soldered from the back. It is best to connect everything loosely once before assembly and check it with **Piepton-Test** (beep test) and the “Innen … °C” (indoor) reading.")
 schritt(1,"Feed the speaker cable through",lambda:p("Pass the cable through the small opening in the wall behind the display and pull it out through the speaker opening at the back. Leave the plug on the display side."))
 schritt(2,"Solder the speaker",lambda:p("Solder the cable to the speaker. The terminals will later point **down** into the recess."))
 schritt(3,"Insert gasket and speaker",lambda:p("Press the speaker into the TPU gasket. The cable runs through the notch in the gasket. Place both together in the pocket, terminals facing down."))
