@@ -163,6 +163,7 @@ Zum Prüfen gibt es drei Schalter: **Testlauf** simuliert eine Zapfung bis 80 L 
 | Bauteil | Angabe |
 |---|---|
 | Display | Guition ESP32-S3-4848S040, 4 Zoll, 480 × 480, Touch, Versorgung über USB-C |
+| Netzteil | USB-C, 5 V, **mindestens 2 A, besser 3 A**, z. B. das [Raspberry Pi 15W USB-C Power Supply (5,1 V, 3 A)](https://www.raspberrypi.com/products/type-c-power-supply/) |
 | Lautsprecher | Ø 40 mm, 20 mm tief, 8 Ω, 3 W: [verbautes Modell bei Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8) |
 | Sensor | SHT31-Platine, 10,5 × 13 mm, I²C-Adresse 0x44 |
 | Leitungen | 4 dünne Adern mit 4-poligem Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm mit 2-poligem Stecker, beide Stecker mit Rastermaß 1 mm |
@@ -477,7 +478,7 @@ Die vier TPU-Füße in die Mulden im Boden kleben, Fase nach unten, mit doppelse
 
 ### Schritt 10: Anschließen und prüfen
 
-Das USB-Kabel erst jetzt durch das Loch rechts einstecken.
+Das USB-Kabel erst jetzt durch das Loch rechts einstecken. Das Netzteil muss **mindestens 2 A, besser 3 A** liefern (siehe Kapitel 8).
 
 - WLAN-Symbol wird grün
 - Innentemperatur und Luftfeuchte erscheinen oben links
@@ -486,3 +487,43 @@ Das USB-Kabel erst jetzt durch das Loch rechts einstecken.
 
 ![Fertig aufgebaut, USB-C auf der rechten Seite](bilder/foto_rechts.jpg)
 *Fertig aufgebaut, USB-C auf der rechten Seite*
+
+
+## 8. Liste aller Bauteile
+
+Alles, was für ein Gerät gebraucht wird. Die Druckdateien liegen im Ordner `CAD/Guition480_Gehaeuse/Druckteile`.
+
+
+### Kaufen: Elektronik
+
+| Bild | Bauteil | Anzahl | Herkunft | Wo? |
+|---|---|---|---|---|
+| ![Display](bilder/klein_display.png) | **Display** Guition ESP32-S3-4848S040, 4 Zoll, 480 × 480, mit Touch | 1 | Kaufen | AliExpress, Suchbegriff `ESP32-S3-4848S040`; [Herstellerseite](https://www.guition.com/esp32-display-module/4-inch-esp32s3-display-module) |
+| ![Sensorplatine SHT3x](bilder/klein_sensor.png) | **Temperatur- und Feuchtesensor** SHT31 (SHT3x), Platine 10,5 × 13 mm, I²C | 1 | Kaufen | [Amazon (B0FPQRBJ64)](https://www.amazon.de/dp/B0FPQRBJ64) |
+| ![Lautsprecher](bilder/klein_lautsprecher.png) | **Lautsprecher** Ø 40 mm, 20 mm tief, 8 Ω, 3 W | 1 | Kaufen | [Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8) |
+| ![Netzteil](bilder/klein_netzteil.svg) | **Netzteil** USB-C, 5 V, mindestens 2 A, besser 3 A, z. B. Raspberry Pi 15W USB-C Power Supply | 1 | Kaufen | [BerryBase](https://www.berrybase.de/offizielles-raspberry-pi-usb-c-netzteil-5-1v-3-0a-eu-schwarz); [Herstellerseite](https://www.raspberrypi.com/products/type-c-power-supply/) |
+| ![Kabel mit 4-poligem Stecker](bilder/klein_kabel4.svg) | **JST-Stecker 4-polig**, Rastermaß 1 mm, mit Kabel: für den Sensor | 1 | Kaufen | Elektronikhandel, am besten **fertig vorgecrimpt** mit Kabel; Suchbegriff „JST SH 1,0 mm 4-polig mit Kabel“ |
+| ![Kabel mit 2-poligem Stecker](bilder/klein_kabel2.svg) | **JST-Stecker 2-polig**, Rastermaß 1 mm, mit Kabel ca. 1 × 2 mm: für den Lautsprecher | 1 | Kaufen | Elektronikhandel, am besten **fertig vorgecrimpt** mit Kabel; Suchbegriff „JST SH 1,0 mm 2-polig mit Kabel“ |
+| ![Isolierter Draht](bilder/klein_draht.svg) | **Isolierter dünner Draht** für die 3,3-V-Brücke | 1 kurzes Stück | Kaufen | Elektronikhandel oder Restekiste |
+
+
+### Selbst drucken: Gehäuse
+
+| Bild | Bauteil | Anzahl | Herkunft | Material und Datei |
+|---|---|---|---|---|
+| ![Ständer](bilder/klein_staender.png) | **Ständer** | 1 | Selbst drucken | PETG, `Staender.step` |
+| ![Cover](bilder/klein_cover.png) | **Cover** mit Lautsprechergitter | 1 | Selbst drucken | PETG, `Cover.step` |
+| ![Lautsprecher-Dichtung](bilder/klein_dichtung.png) | **Lautsprecher-Dichtung** | 1 | Selbst drucken | TPU, `Dichtung_LS_TPU.step` |
+| ![Kabelstopfen](bilder/klein_kabelstopfen.png) | **Kabelstopfen** | 1 | Selbst drucken | TPU, `Kabelstopfen_TPU.step` |
+| ![Sensorriegel](bilder/klein_sensorriegel.png) | **Sensorriegel**, kann entfallen | 1 | Selbst drucken | TPU, `Sensorriegel_TPU.step` |
+| ![Fuß](bilder/klein_fuss.png) | **Fuß** | 4 | Selbst drucken | TPU, `Fuss_TPU.step` |
+
+
+### Kaufen: Verbrauchsmaterial
+
+| Bild | Bauteil | Anzahl | Herkunft | Wo? |
+|---|---|---|---|---|
+| ![Filamentspule PETG](bilder/klein_petg.svg) | **PETG-Filament** für Ständer und Cover | 1 Spule | Kaufen | 3D-Druck-Handel |
+| ![Filamentspule TPU](bilder/klein_tpu.svg) | **TPU-Filament** 85A–95A für Dichtung, Kabelstopfen, Sensorriegel und Füße | kleine Menge | Kaufen | 3D-Druck-Handel |
+| ![Sekundenkleber](bilder/klein_kleber.svg) | **Sekundenkleber** zum Festkleben des Covers | ein paar Tropfen | Kaufen | beliebig |
+| ![Doppelseitiges Klebeband](bilder/klein_klebeband.svg) | **Doppelseitiges Klebeband** oder TPU-tauglicher Kleber für die Füße | 4 kleine Stücke | Kaufen | beliebig |

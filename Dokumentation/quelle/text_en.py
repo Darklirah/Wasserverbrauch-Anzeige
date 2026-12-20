@@ -56,6 +56,7 @@ bild(("cad_links.png","Left side: four slots in front of the sensor"),("foto_lin
 h3("Electronics")
 tab(("Part","Details"),
  ("Display","Guition ESP32-S3-4848S040, 4 inch, 480 × 480, touch, powered via USB-C"),
+ ("Power supply","USB-C, 5 V, **at least 2 A, preferably 3 A**, e.g. the [Raspberry Pi 15W USB-C Power Supply (5.1 V, 3 A)](https://www.raspberrypi.com/products/type-c-power-supply/)"),
  ("Speaker","Ø 40 mm, 20 mm deep, 8 Ω, 3 W: [model used, on Amazon Germany (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)"),
  ("Sensor","SHT31 board, 10.5 × 13 mm, I²C address 0x44"),
  ("Wiring","4 thin wires with a 4-pin plug for the sensor, 2-core speaker cable approx. 1 × 2 mm with a 2-pin plug, both plugs with 1 mm pitch"))
@@ -149,6 +150,32 @@ schritt(7,"Route and connect the wires",
 schritt(8,"Press in the display",lambda:p("USB side to the right, position it straight and press evenly along the edge until the glass is flush with the front. Do not trap any wires. Use a small suction cup to take it out again."))
 schritt(9,"Glue on the feet",lambda:p("Glue the four TPU feet into the recesses in the base, chamfer facing down, with double-sided tape or a TPU-compatible adhesive. They keep the bass reflex port in the base clear."))
 schritt(10,"Connect and check",
- lambda:p("Only now plug the USB cable in through the hole on the right."),
+ lambda:p("Only now plug the USB cable in through the hole on the right. The power supply must deliver **at least 2 A, preferably 3 A** (see chapter 8)."),
  lambda:ul("The Wi-Fi symbol turns green","Indoor temperature and humidity appear at the top left","Switch on **Testlauf** (test run) in Home Assistant: ring, colours, bell and acknowledging work","With no sound playing, the speaker is silent and stays cool"))
 bild(("foto_rechts.jpg","Fully assembled, USB-C on the right side"))
+
+kap("List of all parts")
+p("Everything needed for one device. The print files are in the folder `CAD/Guition480_Gehaeuse/Druckteile`.")
+h3("Buy: electronics")
+tab(('Picture', 'Part', 'Quantity', 'Source', 'Where?'),
+ ('![Display](klein_display.png)', '**Display** Guition ESP32-S3-4848S040, 4 inch, 480 × 480, with touch', '1', 'Buy', 'AliExpress, search term `ESP32-S3-4848S040`; [manufacturer’s page](https://www.guition.com/esp32-display-module/4-inch-esp32s3-display-module)'),
+ ('![SHT3x sensor board](klein_sensor.png)', '**Temperature and humidity sensor** SHT31 (SHT3x), board 10.5 × 13 mm, I²C', '1', 'Buy', '[Amazon Germany (B0FPQRBJ64)](https://www.amazon.de/dp/B0FPQRBJ64)'),
+ ('![Speaker](klein_lautsprecher.png)', '**Speaker** Ø 40 mm, 20 mm deep, 8 Ω, 3 W', '1', 'Buy', '[Amazon Germany (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)'),
+ ('![Power supply](klein_netzteil.svg)', '**Power supply** USB-C, 5 V, at least 2 A, preferably 3 A, e.g. Raspberry Pi 15W USB-C Power Supply', '1', 'Buy', '[BerryBase (Germany)](https://www.berrybase.de/offizielles-raspberry-pi-usb-c-netzteil-5-1v-3-0a-eu-schwarz); [manufacturer’s page](https://www.raspberrypi.com/products/type-c-power-supply/)'),
+ ('![Cable with 4-pin plug](klein_kabel4.svg)', '**JST plug, 4 pins**, 1 mm pitch, with cable: for the sensor', '1', 'Buy', 'Electronics retailer, preferably **pre-crimped** with cable; search term “JST SH 1.0 mm 4-pin with cable”'),
+ ('![Cable with 2-pin plug](klein_kabel2.svg)', '**JST plug, 2 pins**, 1 mm pitch, with cable approx. 1 × 2 mm: for the speaker', '1', 'Buy', 'Electronics retailer, preferably **pre-crimped** with cable; search term “JST SH 1.0 mm 2-pin with cable”'),
+ ('![Insulated wire](klein_draht.svg)', '**Thin insulated wire** for the 3.3 V bridge', '1 short piece', 'Buy', 'Electronics retailer or spares box'))
+h3("Print yourself: enclosure")
+tab(('Picture', 'Part', 'Quantity', 'Source', 'Material and file'),
+ ('![Stand](klein_staender.png)', '**Stand**', '1', 'Print yourself', 'PETG, `Staender.step`'),
+ ('![Cover](klein_cover.png)', '**Cover** with speaker grille', '1', 'Print yourself', 'PETG, `Cover.step`'),
+ ('![Speaker gasket](klein_dichtung.png)', '**Speaker gasket**', '1', 'Print yourself', 'TPU, `Dichtung_LS_TPU.step`'),
+ ('![Cable plug](klein_kabelstopfen.png)', '**Cable plug**', '1', 'Print yourself', 'TPU, `Kabelstopfen_TPU.step`'),
+ ('![Sensor latch](klein_sensorriegel.png)', '**Sensor latch**, can be omitted', '1', 'Print yourself', 'TPU, `Sensorriegel_TPU.step`'),
+ ('![Foot](klein_fuss.png)', '**Foot**', '4', 'Print yourself', 'TPU, `Fuss_TPU.step`'))
+h3("Buy: consumables")
+tab(('Picture', 'Part', 'Quantity', 'Source', 'Where?'),
+ ('![PETG filament spool](klein_petg.svg)', '**PETG filament** for stand and cover', '1 spool', 'Buy', '3D printing retailer'),
+ ('![TPU filament spool](klein_tpu.svg)', '**TPU filament** 85A–95A for gasket, cable plug, sensor latch and feet', 'small amount', 'Buy', '3D printing retailer'),
+ ('![Super glue](klein_kleber.svg)', '**Super glue** for fixing the cover', 'a few drops', 'Buy', 'any'),
+ ('![Double-sided tape](klein_klebeband.svg)', '**Double-sided tape** or TPU-compatible glue for the feet', '4 small pieces', 'Buy', 'any'))

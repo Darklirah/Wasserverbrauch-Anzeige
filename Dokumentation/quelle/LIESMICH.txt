@@ -6,4 +6,5 @@ Nach Modelländerungen in einem Arbeitsordner mit Unterordnern "out" und "fin": 
 Die Originalfotos 1-40 sind nicht abgelegt, die verwendeten Ausschnitte liegen in ../bilder.
 Fotos der Anzeige entzerrt anzeige_fotos.py <Fotoordner> und schreibt sie direkt nach ../bilder.
 warnung_spannung.svg, warnung_allgemein.svg und zeichen_stopp.svg sind von Hand gezeichnet.
+Die kleinen Bilder der Bauteilliste (klein_*) erzeugt bauteil_bilder.py.
 Fotos des Umbaus schneidet platinenfotos.py <Fotoordner> zu.
