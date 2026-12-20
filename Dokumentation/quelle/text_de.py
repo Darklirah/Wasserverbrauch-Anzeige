@@ -51,7 +51,7 @@ bild(("cad_links.png","Linke Seite: vier Schlitze vor dem Sensor"),("foto_links.
 h3("Elektronik")
 tab(("Bauteil","Angabe"),
  ("Display","Guition ESP32-S3-4848S040, 4 Zoll, 480 × 480, Touch, Versorgung über USB-C"),
- ("Lautsprecher","Ø 40 mm, 20 mm tief: [verbautes Modell bei Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)"),
+ ("Lautsprecher","Ø 40 mm, 20 mm tief, 8 Ω, 3 W: [verbautes Modell bei Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8)"),
  ("Sensor","SHT31-Platine, 10,5 × 13 mm, I²C-Adresse 0x44"),
  ("Leitungen","4 dünne Adern mit 4-poligem Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm mit 2-poligem Stecker, beide Stecker mit Rastermaß 1 mm"))
 p("Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel.")

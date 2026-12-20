@@ -20,7 +20,7 @@ Die Anzeige zeigt beim Duschen und Zapfen **live, wie viel Wasser schon gelaufen
 
 ### Was man braucht
 
-- Guition ESP32-S3-4848S040 (4 Zoll, 480 × 480), Lautsprecher Ø 40 mm, SHT31-Sensorplatine
+- Guition ESP32-S3-4848S040 (4 Zoll, 480 × 480), Lautsprecher Ø 40 mm (8 Ω, 3 W), SHT31-Sensorplatine
 - 3D-Drucker mit PETG und TPU
 - Home Assistant mit ESPHome, für die Musik zusätzlich Music Assistant
 - Einen Sensor für den Wasserdurchfluss, hier die Enthärtungsanlage Grünbeck softliQ
@@ -83,7 +83,7 @@ The display shows **live how much water has already flowed** while you shower or
 
 ### What you need
 
-- Guition ESP32-S3-4848S040 (4 inch, 480 × 480), Ø 40 mm speaker, SHT31 sensor board
+- Guition ESP32-S3-4848S040 (4 inch, 480 × 480), Ø 40 mm speaker (8 Ω, 3 W), SHT31 sensor board
 - 3D printer with PETG and TPU
 - Home Assistant with ESPHome, plus Music Assistant for the music
 - A sensor for the water flow rate, here the Grünbeck softliQ water softener

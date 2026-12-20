@@ -156,7 +156,7 @@ There are three switches for testing: **Testlauf** (test run) simulates drawing 
 | Part | Details |
 |---|---|
 | Display | Guition ESP32-S3-4848S040, 4 inch, 480 × 480, touch, powered via USB-C |
-| Speaker | Ø 40 mm, 20 mm deep: [model used, on Amazon Germany (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8) |
+| Speaker | Ø 40 mm, 20 mm deep, 8 Ω, 3 W: [model used, on Amazon Germany (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8) |
 | Sensor | SHT31 board, 10.5 × 13 mm, I²C address 0x44 |
 | Wiring | 4 thin wires with a 4-pin plug for the sensor, 2-core speaker cable approx. 1 × 2 mm with a 2-pin plug, both plugs with 1 mm pitch |
 
