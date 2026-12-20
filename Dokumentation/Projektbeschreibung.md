@@ -237,7 +237,7 @@ Ab Werk liefert P1 **5 V** über Q1, ein kleines Bauteil im SOT23-Gehäuse, das 
 *Stecker P1 mit Aufdruck, links daneben Q1 vor dem Entfernen. Die Drahtbrücke fehlt hier noch*
 
 > [!CAUTION]
-> ![Warnzeichen: gefährliche elektrische Spannung](bilder/warnung_spannung.svg)
+> ![Allgemeines Warnzeichen](bilder/warnung_allgemein.svg)
 >
 > **Vorsicht: Die 3,3 V sind nach außen nicht abgesichert**  
 > Mit Q1 ist auch der Kurzschlussschutz entfernt. Ein Kurzschluss am Stecker oder am Sensorkabel trifft direkt die 3,3-V-Versorgung des Boards und kann das Display zerstören. Den Sensor **nur stromlos** an- und abstecken, vorher Belegung und Kurzschlussfreiheit prüfen und nichts anderes an P1 anschließen. Der Aufdruck „+5V“ auf der Platine stimmt nicht mehr.

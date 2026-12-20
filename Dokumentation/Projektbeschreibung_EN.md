@@ -240,7 +240,7 @@ As delivered, P1 supplies **5 V** through Q1, a small component in a SOT23 packa
 *Connector P1 with its labels, Q1 to the left before removal. The wire bridge is not fitted yet*
 
 > [!CAUTION]
-> ![Warning sign: dangerous voltage](bilder/warnung_spannung.svg)
+> ![General warning sign](bilder/warnung_allgemein.svg)
 >
 > **Caution: the 3.3 V supply is not protected towards the outside**  
 > Removing Q1 also removes the short-circuit protection. A short at the connector or in the sensor cable directly hits the 3.3 V supply of the board and can destroy the display. Plug and unplug the sensor **only with the power off**, check the pin assignment and for shorts beforehand, and do not connect anything else to P1. The “+5V” label on the board is no longer correct.

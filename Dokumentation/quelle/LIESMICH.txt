@@ -5,5 +5,5 @@ umbau_platine.svg und stecker_p1.svg zeichnet platinenskizze.py.
 Nach Modelländerungen in einem Arbeitsordner mit Unterordnern "out" und "fin": cad_bilder.py, masszeichnung.py, beschriften.py <Fotoordner>; danach "fin" nach ../bilder kopieren. masszeichnung_en.svg ist dieselbe Zeichnung mit übersetzten Beschriftungen.
 Die Originalfotos 1-40 sind nicht abgelegt, die verwendeten Ausschnitte liegen in ../bilder.
 Fotos der Anzeige entzerrt anzeige_fotos.py <Fotoordner> und schreibt sie direkt nach ../bilder.
-warnung_spannung.svg und zeichen_stopp.svg sind von Hand gezeichnet.
+warnung_spannung.svg, warnung_allgemein.svg und zeichen_stopp.svg sind von Hand gezeichnet.
 Fotos des Umbaus schneidet platinenfotos.py <Fotoordner> zu.
