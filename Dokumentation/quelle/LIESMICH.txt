@@ -1,5 +1,6 @@
 Texte: text_de.py, text_en.py (Projektbeschreibung) und text_readme.py (zweisprachige README im Hauptordner). Deutsch und Englisch immer gemeinsam ändern.
-Danach: py dokument_erzeugen.py (schreibt alle HTML- und MD-Dateien neu).
+Danach: py dokument_erzeugen.py (schreibt alle HTML- und MD-Dateien neu). Die HTML-Fassung besteht aus einer Übersicht und einer Seite je Kapitel in ../kapitel; sie braucht den Ordner ../bilder. Neue Kapitel in NAMEN eintragen.
+GitHub Pages liefert die HTML-Dateien als Webseite aus (.nojekyll und index.html im Hauptordner).
 umbau_platine.svg und stecker_p1.svg zeichnet platinenskizze.py.
 Nach Modelländerungen in einem Arbeitsordner mit Unterordnern "out" und "fin": cad_bilder.py, masszeichnung.py, beschriften.py <Fotoordner>; danach "fin" nach ../bilder kopieren. masszeichnung_en.svg ist dieselbe Zeichnung mit übersetzten Beschriftungen.
 Die Originalfotos 1-40 sind nicht abgelegt, die verwendeten Ausschnitte liegen in ../bilder.

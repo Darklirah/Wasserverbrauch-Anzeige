@@ -1,10 +1,13 @@
-"""Erzeugt aus text_de.py, text_en.py und text_readme.py die Dokumente als HTML (eigenständig) und Markdown."""
+"""Erzeugt aus text_de.py, text_en.py und text_readme.py die Dokumente als Markdown und HTML.
+Projektbeschreibung: Übersichtsseite plus eine HTML-Seite je Kapitel in ../kapitel, Bilder verlinkt. README: eine Seite mit eingebetteten Bildern."""
 import base64,html,re
 from pathlib import Path
-Q=Path(__file__).resolve().parent; Z=Q.parent; H=[];M=[];TOC=[]; PFAD="bilder/"; SPRACHE="de"; NUMMERN=True
+Q=Path(__file__).resolve().parent; Z=Q.parent; H=[];M=[];TOC=[]; PFAD="bilder/"; SPRACHE="de"; NUMMERN=True; VERLINKT=False
+NAMEN={"de":["zweck","funktionen","aufbau","umbau","druck","sensor","zusammenbau"],"en":["purpose","features","design","modification","printing","sensor","assembly"]}
 def fmt(s):
     s=html.escape(s,quote=False); s=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",s); s=re.sub(r"\[(.+?)\]\(([^)]+)\)",r'<a href="\2">\1</a>',s); return re.sub(r"`(.+?)`",r"<code>\1</code>",s)
 def uri(n):
+    if VERLINKT: return "../bilder/"+n
     t={"png":"image/png","jpg":"image/jpeg","svg":"image/svg+xml"}[n.rsplit(".",1)[1]]
     return f"data:{t};base64,"+base64.b64encode((Z/"bilder"/n).read_bytes()).decode()
 def kap(t):
@@ -39,25 +42,53 @@ h2{font-size:27px;line-height:1.2;margin:0 0 16px;display:flex;gap:14px;align-it
 code{background:var(--code);border-radius:4px;padding:1px 5px;font-size:.88em;overflow-wrap:anywhere}
 .tab{overflow-x:auto;margin:14px 0 18px}table{border-collapse:collapse;width:100%;font-size:15.5px}th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--l)}th{color:var(--g);font-weight:600}
 .bilder{display:grid;gap:16px;margin:18px 0;grid-template-columns:1fr}.n1{max-width:720px}.n1.breit{max-width:none}@media(min-width:640px){.n2{grid-template-columns:1fr 1fr}.n3{grid-template-columns:repeat(3,1fr)}.n4{grid-template-columns:repeat(4,1fr)}.n6{grid-template-columns:repeat(3,1fr)}}@media(max-width:639px){.n4,.n6{grid-template-columns:1fr 1fr}}
-figure{margin:0}figure a{display:block;background:#fff;border:1px solid var(--l);border-radius:8px;overflow:hidden;cursor:zoom-in}img{display:block;width:100%;height:auto}.n2 img,.n3 img,.klein img{aspect-ratio:5/4;object-fit:contain}.n2 img[src*="jpeg"],.n3 img[src*="jpeg"]{object-fit:cover}figcaption{font-size:14.5px;line-height:1.4;color:var(--g);margin-top:7px}
+figure{margin:0}figure a{display:block;background:#fff;border:1px solid var(--l);border-radius:8px;overflow:hidden;cursor:zoom-in}img{display:block;width:100%;height:auto}.n2 img,.n3 img,.klein img{aspect-ratio:5/4;object-fit:contain}.n2 img:is([src*="jpeg"],[src$=".jpg"]),.n3 img:is([src*="jpeg"],[src$=".jpg"]){object-fit:cover}figcaption{font-size:14.5px;line-height:1.4;color:var(--g);margin-top:7px}
 .leg{list-style:none;padding:0;counter-reset:n;margin:0 0 18px}.leg li{counter-increment:n;padding-left:36px;position:relative;margin:7px 0}.leg li:before{content:counter(n);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:#b3261e;color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center}
 aside{border-radius:8px;padding:13px 18px;margin:18px 0;background:color-mix(in srgb,var(--c) 11%,var(--k));border:1px solid color-mix(in srgb,var(--c) 45%,var(--k))}aside p{margin:3px 0 0}.info{--c:#1976a8}.warn{--c:#c77700}.danger{--c:#c62828}.ok{--c:#2e8b57}
 .schritt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:18px 0 8px;border-top:1px solid var(--l)}.schritt>b{width:36px;height:36px;border-radius:50%;background:var(--a);color:var(--k);display:grid;place-items:center}.schritt h3{margin:4px 0 6px}@media(max-width:639px){.schritt{grid-template-columns:1fr;gap:8px}}
 dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:#fff;border-radius:8px}dialog img{width:auto;max-width:96vw;max-height:96vh;min-width:min(90vw,700px);object-fit:contain;cursor:zoom-out}dialog::backdrop{background:#000b}
 pre{background:var(--code);border-radius:8px;padding:12px 16px;overflow-x:auto;font-size:15px}pre code{padding:0;background:none}header .spr{font-size:16px;margin-top:10px}a{color:var(--a)}
+.inhalt{list-style:none;padding:0;margin:0}.inhalt li{margin:0;border-top:1px solid var(--l)}.inhalt li:first-child{border:0}.inhalt a{display:flex;gap:16px;padding:13px 0;font-size:19px;text-decoration:none;color:var(--t)}.inhalt a:hover,.inhalt a:focus-visible{color:var(--a)}.inhalt b{color:var(--a)}nav a[aria-current]{background:var(--a);border-color:var(--a);color:var(--k)}.blatt{justify-content:space-between;margin:0}
 @media print{body{background:#fff;font-size:11pt}section{border:0;padding:0}nav{display:none}figure,aside,tr{break-inside:avoid}h2,h3{break-after:avoid}}"""
 JS="""const d=document.querySelector('dialog'),g=d.firstElementChild;document.querySelectorAll('a.z').forEach(a=>a.onclick=e=>{e.preventDefault();const i=a.firstElementChild;g.src=i.src;g.alt=i.alt;d.showModal()});d.onclick=()=>d.close()"""
 
-def erzeuge(textdatei,ziel,pfad="bilder/",nummern=True):
-    """ziel ohne Endung; schreibt .html und .md"""
-    global PFAD,NUMMERN,SPRACHE
-    PFAD,NUMMERN=pfad,nummern; H.clear();M.clear();TOC.clear()
-    g=globals(); src=(Q/textdatei).read_text(encoding="utf-8"); exec(compile(src,textdatei,"exec"),g); H.append("</section>")
-    a,at=g["ANDERE"]; lh=f'<p class="spr"><a href="{a}.html">{at}</a></p>' if a else ""; lm=f"[{at}]({a}.md)\n\n" if a else ""
+def seite(titel,kopf,inhalt):
     zu="Enlarged image" if SPRACHE=="en" else "Bild vergrößert"
-    nav="".join(f'<a href="#k{i}">{f"{i}. " if nummern else ""}{t.split(":")[0]}</a>' for i,t in enumerate(TOC,1))
-    ziel.with_suffix(".html").write_text(f'<!DOCTYPE html><html lang="{SPRACHE}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{TITEL}</title><style>{CSS}</style></head><body><main><header><h1>{TITEL}</h1><p>{UNTER}</p>{lh}<nav>{nav}</nav></header>'+"\n".join(H)+f'</main><dialog aria-label="{zu}"><img alt=""></dialog><script>{JS}</script></body></html>',encoding="utf-8")
-    ziel.with_suffix(".md").write_text(f"# {TITEL}\n\n{lm}{UNTER}\n"+"\n".join(M),encoding="utf-8")
-erzeuge("text_de.py",Z/"Projektbeschreibung")
-erzeuge("text_en.py",Z/"Projektbeschreibung_EN")
-erzeuge("text_readme.py",Z.parent/"README","Dokumentation/bilder/",False)
+    return f'<!DOCTYPE html><html lang="{SPRACHE}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{titel}</title><style>{CSS}</style></head><body><main><header>{kopf}</header>{inhalt}</main><dialog aria-label="{zu}"><img alt=""></dialog><script>{JS}</script></body></html>'
+
+def lies(textdatei,pfad,nummern,verlinkt):
+    global PFAD,NUMMERN,SPRACHE,VERLINKT
+    PFAD,NUMMERN,VERLINKT=pfad,nummern,verlinkt; H.clear();M.clear();TOC.clear()
+    exec(compile((Q/textdatei).read_text(encoding="utf-8"),textdatei,"exec"),globals()); H.append("</section>")
+
+def beschreibung(textdatei,ziel):
+    """Markdown in einer Datei, HTML als Übersicht und eine Seite je Kapitel"""
+    lies(textdatei,"bilder/",True,True)
+    en=SPRACHE=="en"; a,at=ANDERE; andere="de" if en else "en"
+    name=lambda s,i:f"{s}_{i+1}_{NAMEN[s][i]}.html"
+    teile=re.split(r'(?=<section id="k)',"\n".join(H))[1:]
+    assert len(teile)==len(TOC)==len(NAMEN[SPRACHE]),"Kapitelnamen in NAMEN anpassen"
+    ordner=Z/"kapitel"; ordner.mkdir(exist_ok=True)
+    for alt in ordner.glob(SPRACHE+"_*.html"): alt.unlink()
+    for i,teil in enumerate(teile):
+        nav=f'<a href="../{ziel}.html">{"Contents" if en else "Übersicht"}</a>'+"".join(f'<a href="{name(SPRACHE,j)}" title="{html.escape(t)}"{" aria-current=page" if j==i else ""}>{j+1}</a>' for j,t in enumerate(TOC))
+        vor=f'<a href="{name(SPRACHE,i-1)}">← {i}. {fmt(TOC[i-1])}</a>' if i else f'<a href="../{ziel}.html">← {"Contents" if en else "Übersicht"}</a>'
+        nach=f'<a href="{name(SPRACHE,i+1)}">{i+2}. {fmt(TOC[i+1])} →</a>' if i+1<len(TOC) else f'<a href="../{ziel}.html">{"Contents" if en else "Übersicht"} →</a>'
+        kopf=f'<p>{TITEL}</p><p class="spr"><a href="{name(andere,i)}">{at}</a></p><nav>{nav}</nav>'
+        (ordner/name(SPRACHE,i)).write_text(seite(f"{i+1}. {TOC[i]} – {TITEL}",kopf,teil+f'<nav class="blatt">{vor}{nach}</nav>'),encoding="utf-8")
+    liste="".join(f'<li><a href="kapitel/{name(SPRACHE,i)}"><b>{i+1}</b>{fmt(t)}</a></li>' for i,t in enumerate(TOC))
+    kopf=f'<h1>{TITEL}</h1><p>{UNTER}</p><p class="spr"><a href="{a}.html">{at}</a></p>'
+    foto="The finished device" if en else "Das fertige Gerät"
+    (Z/f"{ziel}.html").write_text(seite(TITEL,kopf,f'<section><h2>{"Contents" if en else "Inhalt"}</h2><ol class="inhalt">{liste}</ol></section><div class="bilder n1"><figure><a href="#" class="z"><img src="bilder/foto_vorn.jpg" alt="{foto}"></a></figure></div>'),encoding="utf-8")
+    (Z/f"{ziel}.md").write_text(f"# {TITEL}\n\n[{at}]({a}.md)\n\n{UNTER}\n"+"\n".join(M),encoding="utf-8")
+
+def readme():
+    lies("text_readme.py","Dokumentation/bilder/",False,False); R=Z.parent
+    nav="".join(f'<a href="#k{i}">{t.split(":")[0]}</a>' for i,t in enumerate(TOC,1))
+    h=seite(TITEL,f"<h1>{TITEL}</h1><p>{UNTER}</p><nav>{nav}</nav>","\n".join(H))
+    h=re.sub(r'href="([^":]+)\.md"',lambda m:f'href="{m[1]}.html"' if (R/f"{m[1]}.html").exists() else m[0],h)  # HTML verweist auf HTML
+    (R/"README.html").write_text(h,encoding="utf-8")
+    (R/"README.md").write_text(f"# {TITEL}\n\n{UNTER}\n"+"\n".join(M),encoding="utf-8")
+beschreibung("text_de.py","Projektbeschreibung")
+beschreibung("text_en.py","Projektbeschreibung_EN")
+readme()

@@ -15,7 +15,7 @@ Die Anzeige zeigt beim Duschen und Zapfen **live, wie viel Wasser schon gelaufen
 ![Musikseite / Music page](Dokumentation/bilder/anzeige_musik.jpg)
 *Musikseite / Music page*
 
-**[Ausführliche Projektbeschreibung](Dokumentation/Projektbeschreibung.md)** mit Funktionen, Maßen, Hinweisen zum 3D-Druck und Zusammenbau.
+**[Ausführliche Projektbeschreibung](Dokumentation/Projektbeschreibung.md)** mit Funktionen, Maßen, Hinweisen zum 3D-Druck und Zusammenbau. Auch [als Webseite nach Kapiteln](https://darklirah.github.io/Wasserverbrauch-Anzeige/Dokumentation/Projektbeschreibung.html).
 
 
 ### Was man braucht
@@ -78,7 +78,7 @@ Diese Entitäten sind nicht Teil des Projekts und müssen in Home Assistant vorh
 
 The display shows **live how much water has already flowed** while you shower or run a tap, and rings when it gets too much or runs for too long. When no water is flowing, it is a bathroom clock, weather display, thermometer and music player.
 
-**[Detailed project description](Dokumentation/Projektbeschreibung_EN.md)** covering functions, dimensions, 3D printing notes and assembly. The texts on the device and the comments in the code are in German.
+**[Detailed project description](Dokumentation/Projektbeschreibung_EN.md)** covering functions, dimensions, 3D printing notes and assembly. Also available [as a website, chapter by chapter](https://darklirah.github.io/Wasserverbrauch-Anzeige/Dokumentation/Projektbeschreibung_EN.html). The texts on the device and the comments in the code are in German.
 
 
 ### What you need
