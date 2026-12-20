@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dreieck-Ständer Guition 480</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --text: #1c2026;
+  --muted: #5d6673;
+  --border: #dde1e7;
+  --accent: #1f6feb;
+  --accent-soft: #e6effd;
+  --warn: #9a5b00;
+  --warn-soft: #fff4de;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #1a7f37;
+  --ok-soft: #e7f5ec;
+  --code-bg: #f3f4f7;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418;
+    --surface: #191d23;
+    --surface-2: #20252d;
+    --text: #e6e9ee;
+    --muted: #9aa4b2;
+    --border: #2c333d;
+    --accent: #6ea8fe;
+    --accent-soft: #1b2a42;
+    --warn: #f0b354;
+    --warn-soft: #34290f;
+    --danger: #ff8a80;
+    --danger-soft: #3a1c1a;
+    --ok: #5fd38a;
+    --ok-soft: #15301f;
+    --code-bg: #232932;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418;
+  --surface: #191d23;
+  --surface-2: #20252d;
+  --text: #e6e9ee;
+  --muted: #9aa4b2;
+  --border: #2c333d;
+  --accent: #6ea8fe;
+  --accent-soft: #1b2a42;
+  --warn: #f0b354;
+  --warn-soft: #34290f;
+  --danger: #ff8a80;
+  --danger-soft: #3a1c1a;
+  --ok: #5fd38a;
+  --ok-soft: #15301f;
+  --code-bg: #232932;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+
+header.hero { margin-bottom: 24px; }
+.eyebrow {
+  display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+}
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 10px; }
+.lead { font-size: 17px; color: var(--muted); margin: 0; max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip {
+  font-size: 13px; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+
+nav.toc {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px;
+}
+nav.toc a {
+  font-size: 14px; text-decoration: none; color: var(--accent);
+  background: var(--accent-soft); padding: 5px 12px; border-radius: 8px;
+}
+nav.toc a:hover { text-decoration: underline; }
+
+section.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 22px 24px; margin-bottom: 18px;
+  scroll-margin-top: 16px;
+}
+h2 { font-size: 21px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+h2 .num {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+}
+h3 { font-size: 17px; margin: 20px 0 8px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+a { color: var(--accent); }
+
+code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.path { color: var(--muted); }
+.ui {
+  font-weight: 600; background: var(--surface-2); border: 1px solid var(--border);
+  padding: 0 6px; border-radius: 4px; white-space: nowrap;
+}
+
+.codeblock {
+  position: relative; background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 8px; margin: 0 0 12px;
+}
+.codeblock pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font: 14px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.codeblock.wrap-text pre { white-space: pre-wrap; word-break: break-all; padding-right: 92px; }
+.codeblock .label {
+  display: block; font-size: 12px; color: var(--muted); padding: 8px 16px 0;
+  font-family: system-ui, sans-serif;
+}
+.copy {
+  position: absolute; top: 8px; right: 8px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 6px; padding: 4px 10px;
+}
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+.copy.done { color: var(--ok); border-color: var(--ok); }
+
+.callout {
+  border-radius: 8px; padding: 12px 16px; margin: 0 0 12px; border-left: 4px solid;
+}
+.callout p:last-child { margin-bottom: 0; }
+.callout strong.title { display: block; margin-bottom: 4px; }
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.warn { background: var(--warn-soft); border-color: var(--warn); }
+.callout.danger { background: var(--danger-soft); border-color: var(--danger); }
+.callout.ok { background: var(--ok-soft); border-color: var(--ok); }
+
+.table-scroll { overflow-x: auto; margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+th { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: none; }
+td code { white-space: nowrap; }
+@media (max-width: 640px) { td code { white-space: normal; } }
+
+.steps { list-style: none; padding: 0; counter-reset: step; }
+.steps > li {
+  counter-increment: step; position: relative; padding: 0 0 14px 44px; margin: 0;
+}
+.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+:root[data-theme="dark"] .steps > li::before { color: #111418; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steps > li::before { color: #111418; } }
+
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.way { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); }
+.way h4 { margin: 0 0 6px; font-size: 15px; }
+.way p { margin: 0; font-size: 15px; }
+
+footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 26px; }
+  section.card { padding: 18px 16px; }
+}
+</style>
+<style>
+.bilder { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.bilder figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+.bilder img { width: 100%; display: block; border-radius: 8px; }
+.bilder figcaption { font-size: 13px; color: var(--muted); padding: 6px 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">Wasserverbrauch-Anzeige · CAD</span>
+  <h1>Dreieck-Ständer für das Guition 480 × 480</h1>
+  <p class="lead">
+    Tischständer für den flachen Vorderteil des Guition ESP32-S3-4848S040, nach dem Vorbild
+    <code>../Ständer_Besispiel.jpeg</code>. Im hinteren Schenkel sitzt ein 40-mm-Lautsprecher
+    in einer geschlossenen Bassreflex-Kammer. Ein Cover über der ganzen Rückseite hält ihn fest.
+  </p>
+  <div class="meta">
+    <span class="chip">93 × 91 × 94 mm</span>
+    <span class="chip">Ständer, Cover, TPU-Dichtung, Kabelstopfen, Sensorriegel</span>
+    <span class="chip">Parametrisch, build123d</span>
+    <span class="chip">Stand 19.12.2026</span>
+  </div>
+</header>
+
+<div class="callout warn"><strong class="title">Testmodell gedruckt, ganzer Ständer noch nicht</strong>
+<p>Neubau in build123d vom 19.12.2026. Lautsprechersitz und Sensortasche passen. Der Federarm am Sensor brach ab, ihn ersetzt ein TPU-Riegel (noch nicht gedruckt). Die Bilder zeigen noch den Stand vom 13.12. Einige Maße sind geschätzt. Vor dem Druck die Tabelle „Vor dem Druck nachmessen“ prüfen.</p></div>
+
+<div class="bilder">
+  <figure><img src="Bilder/p_vorn.png" alt="Ständer von vorn"><figcaption>Von vorn: bündige Display-Tasche, USB-Loch rechts</figcaption></figure>
+  <figure><img src="Bilder/p_hinten.png" alt="Ständer von hinten mit Cover"><figcaption>Von hinten: Cover über die ganze Rückseite, Gitter nur vor dem Lautsprecher</figcaption></figure>
+  <figure><img src="Bilder/p_hinten_ohne_cover.png" alt="Ständer von hinten ohne Cover"><figcaption>Ohne Cover: Lautsprechersitz, 7 Rastschlitze, Griffkerbe unten</figcaption></figure>
+</div>
+
+<section class="card" id="build123d">
+<h2>Aktuelles Modell (build123d)</h2>
+<div class="table-scroll"><table>
+<tr><th>Datei</th><th>Zweck</th></tr>
+<tr><td><code>build123d/guition480.py</code></td><td>das aktuelle Modell; Maße oben in der Tabelle <code>P</code>, Sensormaße darunter. <code>--bestand</code> baut den Stand vom 13.12.</td></tr>
+<tr><td><code>build123d/pruefen_exportieren.py</code></td><td>prüft Überschneidungen und Überhänge; mit <code>--export</code> schreibt es alle STEP in Drucklage</td></tr>
+<tr><td><code>build123d/kammer_messen.py</code></td><td>misst das Luftvolumen der Kammer</td></tr>
+<tr><td><code>build123d/sensor_pruefen.py</code></td><td>prüft den Sensorsitz; mit <code>--zeigen</code> im Viewer (<code>CAD-build123d/Viewer-starten.cmd</code>)</td></tr>
+</table></div>
+<p>Alte Druckteile liegen in <code>Druckteile/alt_2026-12-13/</code>.</p>
+<p><strong>Gesamtmodell:</strong> <code>Gehäuse_assembly.step</code> (alle Teile in Einbaulage, benannt und farbig, mit Display, Lautsprecher und SHT3x; nicht zum Drucken). Neu erzeugen nach Änderungen: <code>py build123d/bauteile.py</code>.</p>
+</section>
+
+<section class="card" id="eckdaten">
+<h2>Eckdaten</h2>
+<div class="table-scroll"><table>
+<tr><th>Punkt</th><th>Wert</th></tr>
+<tr><td>Außenmaße</td><td>93 B × 91 T × 94 H mm</td></tr>
+<tr><td>Neigung Display</td><td>20° gegen die Senkrechte</td></tr>
+<tr><td>Display-Sitz</td><td>von vorn ganz eingepresst, Glas flächenbündig. Tasche 86,9 mm (0,2 mm Luft je Seite), Eckradius 3 mm (<code>R_TASCHE</code>). 12 Quetschrippen, vorn 0,4 mm Luft als Einführhilfe, am Boden 0,23 mm Presssitz</td></tr>
+<tr><td>Hinter dem Display</td><td>2,5 mm Anschlagkante, dahinter 5 mm Freiraum für Bauteile und Stecker; oben hinten abgeschrägt (am oberen Rand nur ca. 2 mm tief), damit zur Rückseite 2 mm Wand bleiben (<code>FREIRAUM_WAND</code>)</td></tr>
+<tr><td>USB-C</td><td>geschlossenes Langloch 14 × 9 mm in der rechten Seitenwand, Mitte 7,8 mm hinter der Front und 35 mm über der Geräteunterkante (gemessen); Kabel erst nach dem Einsetzen einstecken</td></tr>
+<tr><td>Display herausnehmen</td><td>keine Griffmulde (auf Wunsch entfernt); mit einem kleinen Saugheber oder einem Kunststoff-Hebelwerkzeug an der 0,8-mm-Einführfase</td></tr>
+<tr><td>Seitenmulden</td><td>8 mm tief, geschlossen, Wände 30° geschrägt (<code>FENSTER_SCHRAEGE</code>), Ecken R 4. Links vorn 10,8 mm kürzer (<code>MULDE_LINKS_VERSATZ</code>), dort sitzt der Sensor</td></tr>
+<tr><td>Kanten</td><td>Seitenkanten R 1,2; Muldenränder Fase 0,5; USB-Loch R 0,5</td></tr>
+<tr><td>Lautsprecher</td><td>Ø 40 × 20 mm im hinteren Schenkel, strahlt nach hinten oben. Ausbuchtung 25 mm breit <strong>unten</strong> für die Lötanschlüsse. TPU-Dichtung mit Kragen umschließt den Rand, Kabelkerbe 3 mm unten</td></tr>
+<tr><td>Cover</td><td>über die ganze Rückseite, 3 mm dick (Gitter 2 mm, 2 mm Luft zur Membran), 61 Löcher Ø 2,8 nur vor dem Lautsprecher. Ein Druckring drückt den Korbrand auf die Dichtrippe der TPU-Dichtung; der Kragen wird nicht gepresst</td></tr>
+<tr><td>Rastnasen Cover</td><td>7 Stück: 3 am Lautsprecher (8 × 1,6 × 8 mm), 4 an den Seiten (8 × 1,4 × 7 mm), Wulst 0,4 mm Hinterschnitt</td></tr>
+<tr><td>Cover abnehmen</td><td>Griffkerbe unten mittig</td></tr>
+<tr><td>Kammer</td><td>ca. 124 cm³ netto</td></tr>
+<tr><td>Bassreflex</td><td>Kanal 13 × 6,5 × 34,5 mm in der Ecke aus Frontinnenwand und Seitenwand, freies Ende auf einer Rippe, Austritt durch den Boden; rechnerisch ca. 220 Hz</td></tr>
+<tr><td>Kabelweg</td><td>Schlitz 8 × 5 mm vom Freiraum hinter dem Display in die Kammer, verschlossen mit dem TPU-Kabelstopfen (Kabel ca. 1 × 2 mm)</td></tr>
+<tr><td>Sensor SHT31</td><td>links innen, Platine 10,5 × 13 mm wird vor dem Display von vorn eingeschoben, davor klemmt der TPU-Sensorriegel, das Display sichert ihn. Außen vier Schlitze 1,2 × 5,6 mm</td></tr>
+<tr><td>Masse</td><td>Ständer ca. 123 g, Cover ca. 32 g, gesamt ca. 295 g</td></tr>
+<tr><td>Kippen</td><td>erst ab ca. 225 g Druck oben am Bildschirm</td></tr>
+</table></div>
+</section>
+
+<section class="card" id="druck">
+<h2>Druckteile</h2>
+<div class="table-scroll"><table>
+<tr><th>Datei</th><th>Material</th><th>Hinweise</th></tr>
+<tr><td><code>Druckteile/Staender.step</code></td><td>PETG (oder PLA)</td><td>Liegt richtig: <strong>Rückseite aufs Bett</strong>, Display-Seite schräg nach oben. <strong>Stützen nur an zwei Stellen:</strong> am Lautsprecherring (Absatz der Lautsprechertasche) und in der Griffkerbe zum Abheben des Covers. Die Löcher für die Rastnasen brauchen <strong>keine</strong> Stützen, auch sonst sind keine nötig (im Slicer von Hand setzen, nicht automatisch). Alle großen Wände stehen 43–63° zum Bett. Die Front zeigt dadurch leichte Schichtstufen. Mind. 4 Wände, damit die Kammer dicht wird.</td></tr>
+<tr><td><code>Druckteile/Druck_PETG_Gehaeuse_und_Cover.step</code></td><td>PETG</td><td><strong>Sammeldatei für den Gesamtdruck:</strong> Ständer + Cover in Drucklage, 194 × 108 mm, 79 mm hoch</td></tr>
+<tr><td><code>Druckteile/Druck_TPU_Teile.step</code></td><td>TPU 85A (oder 95A)</td><td><strong>Sammeldatei für den Gesamtdruck:</strong> Dichtung, Kabelstopfen, Sensorriegel, vier Füße, 146 × 43 mm</td></tr>
+<tr><td><code>Druckteile/Cover.step</code></td><td>PETG</td><td>Liegt richtig: Sichtseite aufs Bett, Rastnasen nach oben. Die obere Rundung hat nur noch R 2,5 (<code>R_HINTEN_OBEN</code>), damit sie ohne Stützen sauber druckt.</td></tr>
+<tr><td><code>Druckteile/Dichtung_LS_TPU.step</code></td><td>TPU 85A (oder 95A)</td><td>flacher Ring aufs Bett, Kragen nach oben. 0,2 mm Luft je Seite, flacher Teil 0,5 mm plus Dichtrippe 0,5 mm (gedruckt, passt)</td></tr>
+<tr><td><code>Druckteile/Kabelstopfen_TPU.step</code></td><td>TPU 85A (oder 95A)</td><td>Flansch aufs Bett. Block leicht keilförmig, zur Kammer hin 0,4 mm je Seite schmaler. Für einen weichen Stopfen 2 Wände und 10–15 % Infill. Ist der 0,3-mm-Schlitz zugelaufen, mit dem Messer nachschneiden</td></tr>
+<tr><td><code>Druckteile/Sensorriegel_TPU.step</code></td><td>TPU 85A (oder 95A)</td><td>3,8 × 11,4 × 3,4 mm. Querstück keilförmig, zur Platine hin 0,4 mm je Seite schmaler. Querstück aufs Bett, Zähne nach oben; langsam drucken, am besten gleich 2–3 Stück</td></tr>
+<tr><td><code>Druckteile/Fuss_TPU.step</code></td><td>TPU 85A (oder 95A)</td><td>Ø 10 × 3,8 mm, <strong>4 Stück</strong>. Klebefläche aufs Bett, Fase oben, keine Stützen</td></tr>
+</table></div>
+<p>Alle Teile liegen als <code>.step</code> in Drucklage vor (keine STL); Slicer wie Prusa, Orca oder Bambu laden STEP direkt.</p>
+</section>
+
+<section class="card" id="probe">
+<h2>Prüfkörper (vor dem großen Druck)</h2>
+<p>Die Prüfkörper sind direkt aus Ständer und Cover herausgeschnitten (eigene Körper <code>Probe_…</code> im Modell). Sie haben exakt die Geometrie der echten Teile und folgen jeder Parameteränderung. <strong>Die Dateien sind seit 20.12.2026 gelöscht (nur Tests).</strong> Bei Bedarf neu erzeugen: <code>build123d/pruefen_exportieren.py --export --proben</code> (alle außer <code>Probe_Display</code>, die liegt nur noch im Gitea-Verlauf).</p>
+<div class="bilder">
+  <figure><img src="Bilder/probe_vorn.png" alt="Display-Prüfrahmen"><figcaption>Display-Prüfrahmen (mit Lautsprecher-Prüfsatz dahinter)</figcaption></figure>
+  <figure><img src="Bilder/probe_ls_sitz.png" alt="Lautsprecher-Sitz"><figcaption>Lautsprecher-Sitz mit 3 Rastschlitzen</figcaption></figure>
+  <figure><img src="Bilder/probe_ls_cover.png" alt="Cover-Stück"><figcaption>Cover-Stück mit Gitter, Druckring und 3 Nasen</figcaption></figure>
+</div>
+<div class="table-scroll"><table>
+<tr><th>Datei</th><th>ca.</th><th>Druck</th><th>Was du prüfst</th></tr>
+<tr><td><code>Probe_Display.step</code></td><td>24 g, 15 mm hoch, <strong>Stand 13.12.</strong> (USB-Loch 0,8 mm weiter vorn und 1 mm tiefer)</td><td>Anschlagkante aufs Bett, Front nach oben, keine Stützen</td><td>Display lässt sich einpressen, sitzt fest und <strong>bündig</strong>; kein Wackeln; USB-Stecker passt durchs Seitenloch; Anschlagkante trifft den Geräterand, nicht die Bauteile</td></tr>
+<tr><td><code>Probe_LS_Sitz.step</code></td><td>14 g, 12 mm hoch</td><td>Rückseite aufs Bett, keine Stützen</td><td>Lautsprecherrand passt in die Randtasche; Korb geht durch den Durchgang</td></tr>
+<tr><td><code>Probe_LS_Cover.step</code></td><td>7 g, 11 mm hoch</td><td>Sichtseite aufs Bett, keine Stützen</td><td>mit Dichtring und Lautsprecher: Cover rastet an allen 3 Nasen ein, Lautsprecher sitzt fest und klappert nicht, lässt sich wieder lösen</td></tr>
+<tr><td><code>Probe_Sensor.step</code></td><td>6 g, 36 mm hoch</td><td>wie der Ständer (Rückseite unten), Brim empfohlen, keine Stützen</td><td>zusammen mit <code>Sensorriegel_TPU</code>: Platine gleitet hinein, Riegel rastet davor ein und hält ohne Display, Adern laufen zwischen den Zähnen, Schlitze sind frei</td></tr>
+<tr><td><code>Testmodell_Sensor_LS_PETG.step</code></td><td>ca. 24 g, 85 × 60 × 36 mm</td><td>PETG, liegt richtig, keine Stützen, kein Brim nötig</td><td>Sensortasche und Lautsprechersitz in einem Teil auf einer 2-mm-Fußplatte (ersetzt <code>Probe_Sensor</code> und <code>Probe_LS_Sitz</code>)</td></tr>
+</table></div>
+<div class="table-scroll"><table>
+<tr><th>Befund</th><th>Parameter</th></tr>
+<tr><td>Display geht zu schwer hinein / Rahmen reißt</td><td><code>RIPPE_UEB</code> kleiner (z. B. 0,15)</td></tr>
+<tr><td>Display wackelt oder fällt heraus</td><td><code>RIPPE_UEB</code> größer (z. B. 0,35)</td></tr>
+<tr><td>Display geht gar nicht hinein</td><td><code>PASS</code> größer (z. B. 0,2)</td></tr>
+<tr><td>Display steht vorn über / sitzt zu tief</td><td><code>GT</code> an die gemessene Dicke anpassen</td></tr>
+<tr><td>Bauteile hinten stoßen an</td><td><code>FREIRAUM</code> größer</td></tr>
+<tr><td>USB-Stecker trifft nicht</td><td><code>USB_V</code>, <code>USB_W</code></td></tr>
+<tr><td>Lautsprecher passt nicht in die Tasche / klemmt</td><td><code>LS_D</code> bzw. <code>LS_LUFT</code></td></tr>
+<tr><td>Korb stößt am Durchgang an</td><td><code>BOHR_D</code> (und <code>LS_KORB_D</code>)</td></tr>
+<tr><td>Lötanschlüsse stoßen an</td><td><code>ANSCHL_L</code>, <code>ANSCHL_T</code></td></tr>
+<tr><td>Lautsprecher klappert unter dem Cover</td><td><code>DRUCK_H</code> größer (+0,2)</td></tr>
+<tr><td>Cover rastet nicht ein / zu stramm</td><td><code>NASE_WULST</code> kleiner</td></tr>
+<tr><td>Cover hält zu schwach</td><td><code>NASE_WULST</code> größer</td></tr>
+<tr><td>Sensorriegel geht zu schwer hinein / hält zu schwach</td><td><code>RG_PRESS</code>, <code>RG_NT</code> kleiner / größer</td></tr>
+<tr><td>Sensorplatine klappert hinter dem Riegel</td><td><code>RG_DRUCK</code> größer</td></tr>
+</table></div>
+<div class="callout info"><p>Der Lautsprecher-Prüfkörper liegt beim Drucken flach; im echten Ständer stehen Schlitze und Nasen 43° schräg. Die Maße stimmen trotzdem, die Rastung kann sich im Ständer etwas anders anfühlen.</p></div>
+</section>
+
+<section class="card" id="zusammenbau">
+<h2>Zusammenbau</h2>
+<ol class="steps">
+<li>Lautsprecherkabel vom Display durch den Schlitz hinter der Tasche in die Kammer führen und hinten durch die Lautsprecheröffnung herausziehen.</li>
+<li>Kabel am Lautsprecher anlöten oder anstecken.</li>
+<li>Lautsprecher in die TPU-Dichtung drücken, Kabel durch die Kerbe, Anschlüsse nach unten, zusammen in die Randtasche setzen.</li>
+<li>Cover aufsetzen und an allen sieben Nasen eindrücken, bis es plan aufliegt. Abnehmen: Fingernagel oder Schraubendreher in die Griffkerbe unten.</li>
+<li>Kabelstopfen seitlich auf das Kabel stecken und in die Durchführung drücken, bis die Lippe hinten einrastet.</li>
+<li>Sensorplatine links von vorn einschieben (Anschlüsse nach vorn, Chip nach außen), Adern vor der Kante nach innen führen. Dann den Sensorriegel mit den Zähnen zur Platine davor drücken, bis er einrastet, je eine Ader in den Lücken neben den Zähnen. Zum Lösen mit einer Pinzette am inneren Ende herausziehen.</li>
+<li>Display gerade von vorn einpressen, bis es bündig sitzt, USB-Seite nach rechts. Dann das USB-Kabel durch das Seitenloch einstecken.</li>
+<li>Vier TPU-Füße (<code>Fuss_TPU</code>, Ø 10 mm, stehen 3 mm vor) in die Mulden unten kleben, Fase nach unten, mit doppelseitigem Klebeband oder TPU-tauglichem Kleber. Gekaufte Klebefüße gehen auch. Sie halten den Spalt für den Reflexkanal frei.</li>
+</ol>
+</section>
+
+<section class="card" id="messen">
+<h2>Vor dem Druck nachmessen</h2>
+<div class="table-scroll"><table>
+<tr><th>Maß</th><th>im Modell</th><th>Parameter</th></tr>
+<tr><td>USB-C-Mitte über Geräteunterkante</td><td>35 mm (19.12. gemessen)</td><td><code>USB_V</code></td></tr>
+<tr><td>USB-C-Mitte hinter der Glasfront</td><td>7,8 mm (19.12. gemessen)</td><td><code>USB_W</code></td></tr>
+<tr><td>Lage Lautsprecherstecker auf der Rückseite</td><td>29 mm rechts der Mitte, 49 mm über Unterkante</td><td><code>DFG_U</code>, <code>DFG_V</code></td></tr>
+<tr><td>Bauteilhöhe hinter dem Gehäuserand</td><td>max. 5 mm</td><td><code>FREIRAUM</code></td></tr>
+<tr><td>Lautsprecher: Randdurchmesser / Randdicke</td><td>40 / 2 mm</td><td><code>LS_D</code>, <code>LS_RAND_T</code></td></tr>
+<tr><td>Lautsprecher: Korb direkt hinter dem Rand</td><td>&lt; 36,6 mm</td><td><code>LS_KORB_D</code>, <code>BOHR_D</code></td></tr>
+<tr><td>Presssitz</td><td>0,2 mm Luft + 0,25 mm Rippe</td><td><code>PASS</code>, <code>RIPPE_UEB</code></td></tr>
+</table></div>
+<div class="callout info"><p>Diese Maße prüfst du am einfachsten mit den Prüfkörpern (siehe oben).</p></div>
+</section>
+
+<section class="card" id="bassreflex">
+<h2>Bassreflex</h2>
+<p>Die Abstimmung auf 220 Hz ist eine Annahme, weil die Thiele-Small-Daten des Lautsprechers fehlen. Für eine andere Frequenz <code>FB_ZIEL</code> ändern und <code>build123d/pruefen_exportieren.py --export</code> ausführen. Klingt es dröhnig, den Kanal mit etwas Watte teilweise verschließen; klingt es dünn, eine tiefere Frequenz wählen.</p>
+</section>
+
+<section class="card" id="dateien">
+<h2>Weitere Dateien</h2>
+<div class="table-scroll"><table>
+<tr><th>Datei</th><th>Zweck</th></tr>
+<tr><td><code>Entwurf1_verworfen/</code></td><td>erster Entwurf (Keilform)</td></tr>
+<tr><td><code>Projekt-Log.md</code></td><td>Verlauf und Entscheidungen</td></tr>
+</table></div>
+<p class="path">Annahmen der Kipprechnung: Display-Vorderteil 110 g, Lautsprecher 30 g, PETG mit 75 % (Ständer) bzw. 90 % (Cover) effektiver Füllung, Druck senkrecht auf den oberen Rand der Bildfläche.</p>
+</section>
+
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var text = btn.parentElement.querySelector('pre').textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = 'Kopiert'; btn.classList.add('done');
+      setTimeout(function () { btn.textContent = 'Kopieren'; btn.classList.remove('done'); }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>

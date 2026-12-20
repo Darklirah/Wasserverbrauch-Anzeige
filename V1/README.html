@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wasserverbrauch Bad EG V1</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --text: #1c2026;
+  --muted: #5d6673;
+  --border: #dde1e7;
+  --accent: #1f6feb;
+  --accent-soft: #e6effd;
+  --warn: #9a5b00;
+  --warn-soft: #fff4de;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #1a7f37;
+  --ok-soft: #e7f5ec;
+  --code-bg: #f3f4f7;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418;
+    --surface: #191d23;
+    --surface-2: #20252d;
+    --text: #e6e9ee;
+    --muted: #9aa4b2;
+    --border: #2c333d;
+    --accent: #6ea8fe;
+    --accent-soft: #1b2a42;
+    --warn: #f0b354;
+    --warn-soft: #34290f;
+    --danger: #ff8a80;
+    --danger-soft: #3a1c1a;
+    --ok: #5fd38a;
+    --ok-soft: #15301f;
+    --code-bg: #232932;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418;
+  --surface: #191d23;
+  --surface-2: #20252d;
+  --text: #e6e9ee;
+  --muted: #9aa4b2;
+  --border: #2c333d;
+  --accent: #6ea8fe;
+  --accent-soft: #1b2a42;
+  --warn: #f0b354;
+  --warn-soft: #34290f;
+  --danger: #ff8a80;
+  --danger-soft: #3a1c1a;
+  --ok: #5fd38a;
+  --ok-soft: #15301f;
+  --code-bg: #232932;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+
+header.hero { margin-bottom: 24px; }
+.eyebrow {
+  display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+}
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 10px; }
+.lead { font-size: 17px; color: var(--muted); margin: 0; max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip {
+  font-size: 13px; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+
+nav.toc {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px;
+}
+nav.toc a {
+  font-size: 14px; text-decoration: none; color: var(--accent);
+  background: var(--accent-soft); padding: 5px 12px; border-radius: 8px;
+}
+nav.toc a:hover { text-decoration: underline; }
+
+section.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 22px 24px; margin-bottom: 18px;
+  scroll-margin-top: 16px;
+}
+h2 { font-size: 21px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+h2 .num {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+}
+h3 { font-size: 17px; margin: 20px 0 8px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+a { color: var(--accent); }
+
+code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.path { color: var(--muted); }
+.ui {
+  font-weight: 600; background: var(--surface-2); border: 1px solid var(--border);
+  padding: 0 6px; border-radius: 4px; white-space: nowrap;
+}
+
+.codeblock {
+  position: relative; background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 8px; margin: 0 0 12px;
+}
+.codeblock pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font: 14px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.codeblock.wrap-text pre { white-space: pre-wrap; word-break: break-all; padding-right: 92px; }
+.codeblock .label {
+  display: block; font-size: 12px; color: var(--muted); padding: 8px 16px 0;
+  font-family: system-ui, sans-serif;
+}
+.copy {
+  position: absolute; top: 8px; right: 8px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 6px; padding: 4px 10px;
+}
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+.copy.done { color: var(--ok); border-color: var(--ok); }
+
+.callout {
+  border-radius: 8px; padding: 12px 16px; margin: 0 0 12px; border-left: 4px solid;
+}
+.callout p:last-child { margin-bottom: 0; }
+.callout strong.title { display: block; margin-bottom: 4px; }
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.warn { background: var(--warn-soft); border-color: var(--warn); }
+.callout.danger { background: var(--danger-soft); border-color: var(--danger); }
+.callout.ok { background: var(--ok-soft); border-color: var(--ok); }
+
+.table-scroll { overflow-x: auto; margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+th { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: none; }
+td code { white-space: nowrap; }
+@media (max-width: 640px) { td code { white-space: normal; } }
+
+.steps { list-style: none; padding: 0; counter-reset: step; }
+.steps > li {
+  counter-increment: step; position: relative; padding: 0 0 14px 44px; margin: 0;
+}
+.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+:root[data-theme="dark"] .steps > li::before { color: #111418; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steps > li::before { color: #111418; } }
+
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.way { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); }
+.way h4 { margin: 0 0 6px; font-size: 15px; }
+.way p { margin: 0; font-size: 15px; }
+
+footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 26px; }
+  section.card { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">ESPHome · Doku</span>
+  <h1>Wasserverbrauch Bad EG – Version 1</h1>
+  <p class="lead">Die Anzeige zeigt die Weichwasser-Menge der laufenden Zapfung und den
+  Durchfluss. Wenn zu viel Wasser läuft, klingelt sie und lässt die Literzahl blinken.
+  Ein Tippen auf den Bildschirm quittiert, und die Quittung wird an Home Assistant gemeldet.</p>
+  <div class="meta">
+    <span class="chip">Guition ESP32-S3-4848S040</span>
+    <span class="chip">IP 192.0.2.10</span>
+    <span class="chip">Firmware 25.11.2026 17:50 · ESPHome 2026.11.0</span>
+    <span class="chip">Vom Nutzer abgenommen</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Inhalt">
+  <a href="#dateien">Dateien</a>
+  <a href="#hardware">Hardware</a>
+  <a href="#anzeige">Anzeige</a>
+  <a href="#daten">Datenquellen</a>
+  <a href="#alarm">Alarm</a>
+  <a href="#protokoll">Quittungsprotokoll</a>
+  <a href="#entitaeten">Entitäten</a>
+  <a href="#audio">Audio-Treiber</a>
+  <a href="#flashen">Flashen</a>
+  <a href="#offen">Offen</a>
+</nav>
+
+<div class="callout info">
+  <strong class="title">Nachfolger</strong>
+  <p>V2 bringt Musik über Sendspin. Die Planung steht im Projekt-Log unter „V2“.</p>
+</div>
+
+<section class="card" id="dateien">
+  <h2><span class="num">1</span>Inhalt dieses Ordners</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Datei</th><th>Zweck</th></tr>
+    <tr><td><code>esphome/wasserverbrauch-bad-eg.yaml</code></td><td>ESPHome-Konfiguration V1</td></tr>
+    <tr><td><code>esphome/alarm_audio.h</code></td><td>Eigener Audiotreiber (Piepton, Klingel)</td></tr>
+    <tr><td><code>firmware/wasserverbrauch-bad-eg-V1.factory.bin</code></td><td>Komplettabbild für Erst-Flash per USB (ab 0x0)</td></tr>
+    <tr><td><code>firmware/wasserverbrauch-bad-eg-V1.ota.bin</code></td><td>Update-Datei für OTA</td></tr>
+  </table></div>
+  <p>Kopie in HA: <code class="path">/config/esphome/archive/wasserverbrauch-bad-eg.yaml.V1</code> und
+  <code class="path">/config/esphome/archive/alarm_audio.h.V1</code>.</p>
+  <div class="callout warn"><p><code>secrets.yaml</code> gehört nicht in diesen Ordner. Die YAML holt WLAN,
+  API-Schlüssel und OTA-Passwort (<code>ota_wasserverbrauch_bad_eg</code>) aus den Secrets des ESPHome-Builders.</p></div>
+</section>
+
+<section class="card" id="hardware">
+  <h2><span class="num">2</span>Hardware</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Teil</th><th>Daten</th></tr>
+    <tr><td>Board</td><td>Guition ESP32-S3-4848S040, 16 MB Flash, 8 MB PSRAM (octal, 80 MHz)</td></tr>
+    <tr><td>Display</td><td>4" 480×480, ST7701S, RGB-Schnittstelle, Pixeltakt 16 MHz</td></tr>
+    <tr><td>Touch</td><td>GT911, I²C SDA GPIO19 / SCL GPIO45</td></tr>
+    <tr><td>Hintergrundlicht</td><td>GPIO38, LEDC 150 Hz</td></tr>
+    <tr><td>Verstärker</td><td>NS4168 (I²S, 2,5 W an 4 Ω, keine eigene Lautstärkeregelung), Lötbrücken R25–R27 → R21–R23 umgelötet</td></tr>
+    <tr><td>Audio-Pins</td><td>BCLK GPIO1, LRCLK GPIO2, DATA GPIO40 (per Pin-Rotationstest bestätigt)</td></tr>
+    <tr><td>Netzwerk</td><td>IP 192.0.2.10, Name <code>wasserverbrauch-bad-eg</code></td></tr>
+  </table></div>
+  <div class="callout danger"><p><strong>Eigenes 5-V-Netzteil (≥ 2 A) nötig.</strong> Am PC-USB bootet das Board mit Lautsprecher nicht.</p></div>
+</section>
+
+<section class="card" id="anzeige">
+  <h2><span class="num">3</span>Anzeige</h2>
+  <ul>
+    <li><strong>Außenring:</strong> Zapfmenge in drei gleich großen Dritteln 0–12 / 12–30 / 30–200 L. Farbe fließend: bis 9 L grün, 15–25 L gelb, ab 35 L rot.</li>
+    <li><strong>Innenring:</strong> Durchfluss 0–20 L/min (blau).</li>
+    <li><strong>Mitte:</strong> Titel „Wasserverbrauch“, große Literzahl, darunter „Liter“ und der Durchfluss.</li>
+    <li><strong>Unten:</strong> „Zum Quittieren tippen“ bzw. „Quittiert bei … L“.</li>
+    <li><strong>Punkt oben rechts:</strong> grün = HA verbunden, rot = keine Verbindung. Ohne HA bleiben die letzten Werte stehen.</li>
+  </ul>
+</section>
+
+<section class="card" id="daten">
+  <h2><span class="num">4</span>Datenquellen aus Home Assistant</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Entität</th><th>Bedeutung</th></tr>
+    <tr><td><code>sensor.wasser_zapfmenge</code></td><td>Menge der laufenden Zapfung (L)</td></tr>
+    <tr><td><code>sensor.wasser_durchfluss</code></td><td>Durchfluss (L/min), Grünbeck-Cloud</td></tr>
+    <tr><td><code>input_boolean.wasser_zapfung_aktiv</code></td><td>Zapfung läuft, startet den Dauer-Zähler, Ende setzt Alarm zurück</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="alarm">
+  <h2><span class="num">5</span>Alarm</h2>
+  <ul>
+    <li><strong>Menge:</strong> Ab <span class="ui">Ton ab</span> (50 L) klingelt es. Die Lautstärke steigt von <span class="ui">Lautstärke Beginn</span> bis <span class="ui">Lautstärke maximal</span> und ist ab <span class="ui">Volle Lautstärke ab</span> (60 L) voll.</li>
+    <li><strong>Dauer:</strong> Läuft eine Zapfung länger als <span class="ui">Dauerfluss-Alarm nach</span> (10 min), klingelt es ebenfalls. Die Lautstärke steigt dann über eine Minute an.</li>
+    <li><strong>Ton:</strong> Klingel E6/C6 im Wechsel (0,5 s Klingeln, 0,5 s Pause). Die Aussteuerung ist fest auf 30 % begrenzt (<code>audio_obergrenze</code>), bei „Lautstärke maximal“ 80 % also 24 %.</li>
+    <li><strong>Bild:</strong> Die große Literzahl blinkt gelb ↔ rot, 0,5 bis 2 Wechsel pro Sekunde, je lauter desto schneller. Der Hintergrund bleibt schwarz.</li>
+    <li><strong>Quittieren:</strong> Tippen irgendwo auf den Bildschirm. Ton und Blinken bleiben dann bis zum Ende der Zapfung aus.</li>
+  </ul>
+</section>
+
+<section class="card" id="protokoll">
+  <h2><span class="num">6</span>Quittungsprotokoll</h2>
+  <p>Jede Quittung (außer im Testlauf) kommt in eine Warteschlange im Flash (bis 20 Einträge,
+  übersteht Stromausfall). Sobald HA verbunden ist, wird alle 5 s ein Eintrag als Ereignis
+  <code>esphome.wasser_quittung</code> gesendet:</p>
+  <div class="table-scroll"><table>
+    <tr><th>Feld</th><th>Inhalt</th></tr>
+    <tr><td><code>menge_l</code></td><td>Menge beim Quittieren, z. B. <code>52.5</code></td></tr>
+    <tr><td><code>grund</code></td><td><code>menge</code> oder <code>dauer</code></td></tr>
+    <tr><td><code>zeitpunkt</code></td><td>Unix-Zeit (0 = Uhr war noch nicht gestellt)</td></tr>
+    <tr><td><code>nachgereicht</code></td><td><code>ja</code>, wenn noch weitere Einträge warten</td></tr>
+  </table></div>
+  <p>In HA gibt es dafür noch keine Protokoll-Automation.</p>
+</section>
+
+<section class="card" id="entitaeten">
+  <h2><span class="num">7</span>Entitäten des Geräts in HA</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Name</th><th>Art</th><th>Standard</th></tr>
+    <tr><td>Ton ab</td><td>Zahl (L)</td><td>50</td></tr>
+    <tr><td>Volle Lautstärke ab</td><td>Zahl (L)</td><td>60</td></tr>
+    <tr><td>Lautstärke Beginn</td><td>Zahl (%)</td><td>10</td></tr>
+    <tr><td>Lautstärke maximal</td><td>Zahl (%)</td><td>80</td></tr>
+    <tr><td>Dauerfluss-Alarm nach</td><td>Zahl (min)</td><td>10</td></tr>
+    <tr><td>Helligkeit</td><td>Zahl (%)</td><td>100</td></tr>
+    <tr><td>Wasser-Alarm</td><td>Binärsensor (Problem)</td><td>–</td></tr>
+    <tr><td>Zuletzt quittiert bei</td><td>Sensor (L)</td><td>–</td></tr>
+    <tr><td>Quittungen nicht gemeldet</td><td>Textsensor</td><td>–</td></tr>
+    <tr><td>Piepton-Test</td><td>Schalter: 1 kHz, leise, endet nach 20 s</td><td>aus</td></tr>
+    <tr><td>Testlauf</td><td>Schalter: simuliert eine Zapfung bis 80 L in ca. 40 s</td><td>aus</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="audio">
+  <h2><span class="num">8</span>Audio: warum ein eigener Treiber</h2>
+  <p>ESPHomes <code>i2s_audio</code> + <code>rtttl</code> schaltet den I²S-Ausgang nach jedem Ton ab.
+  Dann hängen die Leitungen offen, und der NS4168 verstärkt Störungen und Gleichanteil. Die Folgen
+  waren Rauschen, ein Plopp beim Anstecken, warme Lautsprecherkabel und ein zerstörter Lautsprecher.</p>
+  <p><code>alarm_audio.h</code> startet I²S beim Booten und lässt den Takt dauerhaft laufen (16 kHz,
+  16 bit, Stereo). In Pausen sendet er echte Stille, Lautstärkewechsel werden weich übergeblendet.</p>
+</section>
+
+<section class="card" id="flashen">
+  <h2><span class="num">9</span>Flashen</h2>
+  <ol class="steps">
+    <li>YAML und <code>alarm_audio.h</code> nach <code class="path">/config/esphome/</code> kopieren (SSH, <code>sudo tee</code>).</li>
+    <li>Im ESPHome-Builder „Wasserverbrauch Bad EG“ → <span class="ui">Installieren</span> → <span class="ui">Im Netzwerk</span>. Der Build läuft ausgelagert auf einem PC.</li>
+    <li>Alternativ per USB-C (CH340, COM6): <code>firmware/wasserverbrauch-bad-eg-V1.factory.bin</code> ab 0x0. Beim USB-Flash den Lautsprecher abziehen oder das externe Netzteil nutzen.</li>
+  </ol>
+</section>
+
+<section class="card" id="offen">
+  <h2><span class="num">10</span>Bekannte offene Punkte von V1</h2>
+  <ul>
+    <li>Die ESPHome-Integration des Geräts ist in HA deaktiviert (Eintrag heißt noch „tester“). Ohne sie bekommt das Display keine Live-Werte, und die Quittungen kommen nicht in HA an.</li>
+    <li>Die HA-Automation für das Quittungsprotokoll fehlt.</li>
+    <li>Die Test-Helfer <code>input_number.wasser_testwert_zapfmenge</code> und <code>sensor.wasser_testwert_zapfmenge_sensor</code> gibt es noch.</li>
+    <li>Die Panel-Sensoren (SHT3x, BH1750, VL53L0X) sind nicht eingebaut. Ihre alten Pins GPIO1/2 belegt jetzt das Audio.</li>
+  </ul>
+</section>
+
+<footer>Wasserverbrauch Bad EG · V1 · Stand 25.11.2026</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Texte: text_de.py, text_en.py (Projektbeschreibung) und text_readme.py (zweisprachige README im Hauptordner). Deutsch und Englisch immer gemeinsam ändern.
+Danach: py dokument_erzeugen.py (schreibt alle HTML- und MD-Dateien neu).
+Nach Modelländerungen in einem Arbeitsordner mit Unterordnern "out" und "fin": cad_bilder.py, masszeichnung.py, beschriften.py <Fotoordner>; danach "fin" nach ../bilder kopieren. masszeichnung_en.svg ist dieselbe Zeichnung mit übersetzten Beschriftungen.
+Die Originalfotos 1-33 sind nicht abgelegt, die verwendeten Ausschnitte liegen in ../bilder.
+Fotos der Anzeige entzerrt anzeige_fotos.py <Fotoordner> und schreibt sie direkt nach ../bilder.

@@ -1,0 +1,456 @@
+# =============================================================================
+#  Wasserverbrauch-Anzeige
+#  Runde 1,28"-Anzeige (GC9A01, 240x240, AZ-Delivery) an einem ESP32-WROOM-32
+#  (4 MB Flash, kein PSRAM, USB-Wandler CH340)
+#
+#  Seite "Wasser":  aussen Bogen Zapfmenge (Drittel 0-12 / 12-30 / 30-200 L,
+#                   Farbe fliessend gruen -> gelb -> rot), innen Bogen
+#                   Durchfluss in L/min, Zahlen in der Mitte
+#  Seite "Klima":   Temperatur und Luftfeuchte
+#
+#  Solange Wasser fliesst, steht immer die Seite "Wasser". Ohne Durchfluss
+#  wechseln die beiden Seiten im Takt von "wechselzeit".
+#
+#  Alle Berechnungen laufen auf dem ESP. Aus Home Assistant kommt nur der
+#  Durchfluss der Gruenbeck-Anlage (m3/h) und spaeter Temperatur/Feuchte.
+#
+#  ALLES, was man normalerweise anpasst, steht unten in "substitutions".
+# =============================================================================
+
+substitutions:
+  # --- Geraet ---------------------------------------------------------------
+  geraet_id: "wasserverbrauch-anzeige"
+  geraet_name: "Wasserverbrauch-Anzeige"
+
+  # --- Pins (siehe Anschlussplan im Projekt-Log) ----------------------------
+  pin_sclk: "GPIO18"                   # Display SCL
+  pin_mosi: "GPIO23"                   # Display SDA
+  pin_cs: "GPIO5"                      # Display CS
+  pin_dc: "GPIO16"                     # Display DC
+  pin_reset: "GPIO17"                  # Display RST
+  pin_licht: "GPIO4"                   # Display BLK/BL - nur falls vorhanden
+
+  # --- Quellen in Home Assistant --------------------------------------------
+  durchfluss_entity: "sensor.softliq_aktueller_durchfluss"   # m3/h
+  # Platzhalter - die echten Sensoren werden spaeter eingetragen
+  temperatur_entity: "sensor.platzhalter_temperatur"
+  feuchte_entity: "sensor.platzhalter_luftfeuchte"
+
+  # --- Anzeige --------------------------------------------------------------
+  wechselzeit: "8s"                    # Seitenwechsel ohne Durchfluss
+  # Zapfung gilt erst als beendet, wenn der Durchfluss so lange 0 ist.
+  # Bei wenig Wasser springt der Wert sekuendlich zwischen 0,03 und 0.
+  nachlaufzeit_s: "30"
+  # Endwert des inneren Durchfluss-Bogens in L/min (ganze Zahl).
+  # Hoechster bisher gemessener Wert: 0,86 m3/h = 14 L/min.
+  durchfluss_max_lmin: "20"
+
+# =============================================================================
+
+esphome:
+  name: ${geraet_id}
+  friendly_name: ${geraet_name}
+  on_boot:
+    # -100 = ganz am Ende. Die Verzoegerung gibt LVGL Zeit, fertig zu werden,
+    # bevor die Intervalle Widgets aktualisieren (bekannter Boot-Absturz sonst).
+    priority: -100
+    then:
+      - delay: 2s
+      - lambda: id(ui_ready) = true;
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# -----------------------------------------------------------------------------
+#  Zustand
+# -----------------------------------------------------------------------------
+globals:
+  - id: ui_ready
+    type: bool
+    initial_value: "false"
+  - id: zapfmenge_l                    # Liter seit Beginn der aktuellen Zapfung
+    type: float
+    initial_value: "0"
+  - id: durchfluss_lmin                # aktueller Durchfluss in L/min
+    type: float
+    initial_value: "0"
+  - id: zapfung_aktiv
+    type: bool
+    initial_value: "false"
+  - id: zeit_ohne_fluss_s              # wie lange der Durchfluss schon 0 ist
+    type: float
+    initial_value: "0"
+  - id: seite_klima                    # welche Seite gerade angezeigt wird
+    type: bool
+    initial_value: "false"
+
+# -----------------------------------------------------------------------------
+#  Sensoren
+# -----------------------------------------------------------------------------
+sensor:
+  - platform: homeassistant
+    id: durchfluss_m3h
+    entity_id: ${durchfluss_entity}
+    internal: true
+
+  - platform: homeassistant
+    id: temperatur
+    entity_id: ${temperatur_entity}
+    internal: true
+
+  - platform: homeassistant
+    id: luftfeuchte
+    entity_id: ${feuchte_entity}
+    internal: true
+
+  # Rueckmeldung an HA, vor allem zum Pruefen der Rechnung
+  - platform: template
+    name: "Zapfmenge"
+    unit_of_measurement: "L"
+    device_class: water
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(zapfmenge_l);
+
+# -----------------------------------------------------------------------------
+#  Display
+# -----------------------------------------------------------------------------
+spi:
+  clk_pin: ${pin_sclk}
+  mosi_pin: ${pin_mosi}
+
+display:
+  - platform: mipi_spi
+    id: rund_display
+    model: GC9A01A
+    cs_pin: ${pin_cs}
+    dc_pin: ${pin_dc}
+    reset_pin: ${pin_reset}
+    # Bei GC9A01-Modulen meist noetig. Falls die Farben im ersten Test
+    # negativ aussehen (Schwarz wird weiss), auf false stellen.
+    invert_colors: true
+    auto_clear_enabled: false
+    update_interval: never
+
+# Hintergrundbeleuchtung - wirkt nur, wenn das Modul einen BLK/BL-Pin hat
+output:
+  - platform: ledc
+    id: licht_pwm
+    pin: ${pin_licht}
+
+light:
+  - platform: monochromatic
+    name: "Displaybeleuchtung"
+    output: licht_pwm
+    restore_mode: ALWAYS_ON
+
+# -----------------------------------------------------------------------------
+#  Oberflaeche
+# -----------------------------------------------------------------------------
+lvgl:
+  displays:
+    - rund_display
+  # Kein PSRAM: LVGL zeichnet in Streifen (1/4 Bild = ca. 29 KB)
+  buffer_size: 25%
+
+  style_definitions:
+    - id: seite
+      bg_color: 0x000000
+      bg_opa: COVER
+      border_width: 0
+      pad_all: 0
+    - id: text_hell
+      text_color: 0xFFFFFF
+    - id: text_grau
+      text_color: 0x8A8A8A
+
+  pages:
+    # ---------------------------------------------------------------- Wasser
+    - id: seite_wasser
+      styles: seite
+      widgets:
+        # Aussen: Zapfmenge. Drei gleich grosse Drittel: 0-12 L, 12-30 L,
+        # 30-200 L (Werte 0-100, 100-200, 200-300). Der gefuellte Teil hat
+        # immer die Farbe des aktuellen Werts (gruen -> gelb -> rot, fliessend),
+        # die Farbe setzt das 1-s-Intervall.
+        - arc:
+            id: arc_verbrauch
+            align: CENTER
+            width: 232
+            height: 232
+            pad_all: 0
+            min_value: 0
+            max_value: 300
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adv_hittest: true
+            clickable: false
+            arc_width: 14
+            arc_color: 0x262626
+            arc_rounded: false
+            indicator:
+              arc_width: 14
+              arc_color: 0x22C55E
+              arc_rounded: false
+            knob:
+              bg_opa: TRANSP
+
+        # Innen: aktueller Durchfluss, 0 bis durchfluss_max_lmin (0,1 L/min)
+        - arc:
+            id: arc_durchfluss
+            align: CENTER
+            width: 198                   # 232 - 2*14 Bogen - 2*3 Abstand
+            height: 198
+            pad_all: 0
+            min_value: 0
+            max_value: ${durchfluss_max_lmin}0
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adv_hittest: true
+            clickable: false
+            arc_width: 8
+            arc_color: 0x262626
+            arc_rounded: false
+            indicator:
+              arc_width: 8
+              arc_color: 0x38BDF8
+              arc_rounded: false
+            knob:
+              bg_opa: TRANSP
+
+        - label:
+            align: CENTER
+            y: -52
+            text: "WEICHWASSER"
+            text_font: montserrat_12
+            styles: text_grau
+
+        - label:
+            id: lbl_menge
+            align: CENTER
+            y: -10
+            text: "0,0"
+            text_font: montserrat_48
+            styles: text_hell
+
+        - label:
+            align: CENTER
+            y: 24
+            text: "Liter"
+            text_font: montserrat_14
+            styles: text_grau
+
+        - label:
+            id: lbl_durchfluss
+            align: CENTER
+            y: 62
+            text: "0,0 L/min"
+            text_font: montserrat_18
+            styles: text_hell
+
+    # ----------------------------------------------------------------- Klima
+    - id: seite_klima_page
+      styles: seite
+      widgets:
+        - arc:
+            id: arc_feuchte
+            align: CENTER
+            width: 228
+            height: 228
+            min_value: 0
+            max_value: 100
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adv_hittest: true
+            clickable: false
+            arc_width: 10
+            arc_color: 0x262626
+            indicator:
+              arc_width: 10
+              arc_color: 0x38BDF8
+            knob:
+              bg_opa: TRANSP
+
+        - label:
+            align: CENTER
+            y: -60
+            text: "TEMPERATUR"
+            text_font: montserrat_12
+            styles: text_grau
+
+        - label:
+            id: lbl_temperatur
+            align: CENTER
+            y: -22
+            text: "--"
+            text_font: montserrat_48
+            styles: text_hell
+
+        - label:
+            align: CENTER
+            y: 30
+            text: "LUFTFEUCHTE"
+            text_font: montserrat_12
+            styles: text_grau
+
+        - label:
+            id: lbl_feuchte
+            align: CENTER
+            y: 60
+            text: "--"
+            text_font: montserrat_28
+            styles: text_hell
+
+# -----------------------------------------------------------------------------
+#  Rechnen und Anzeigen
+# -----------------------------------------------------------------------------
+interval:
+  - interval: 1s
+    then:
+      # Durchfluss aufsummieren. Mit echter Zeitdifferenz statt fester 1 s,
+      # damit eine verspaetete Runde nichts verfaelscht.
+      - lambda: |-
+          static uint32_t letzte = millis();
+          const uint32_t jetzt = millis();
+          const float dt_s = (jetzt - letzte) / 1000.0f;
+          letzte = jetzt;
+
+          float q = id(durchfluss_m3h).state;          // m3/h
+          if (isnan(q) || q < 0) q = 0;                // unavailable = kein Fluss
+          id(durchfluss_lmin) = q * 1000.0f / 60.0f;
+
+          if (id(durchfluss_lmin) > 0) {
+            if (!id(zapfung_aktiv)) {
+              // Neue Zapfung beginnt bei 0, die alte Menge bleibt bis
+              // dahin stehen (so festgelegt am 24.10.2026)
+              id(zapfung_aktiv) = true;
+              id(zapfmenge_l) = 0;
+            }
+            id(zeit_ohne_fluss_s) = 0;
+            id(zapfmenge_l) += id(durchfluss_lmin) * dt_s / 60.0f;
+          } else if (id(zapfung_aktiv)) {
+            // Erst nach der Nachlaufzeit ohne Durchfluss ist die Zapfung zu Ende
+            id(zeit_ohne_fluss_s) += dt_s;
+            if (id(zeit_ohne_fluss_s) >= ${nachlaufzeit_s}) {
+              id(zapfung_aktiv) = false;
+            }
+          }
+
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lvgl.arc.update:
+                id: arc_verbrauch
+                # Liter -> Bogenwert: jedes Drittel (0-12, 12-30, 30-200 L)
+                # bekommt 100 Einheiten
+                value: !lambda |-
+                  const float l = id(zapfmenge_l);
+                  float p;
+                  if (l <= 12) p = l / 12.0f * 100;
+                  else if (l <= 30) p = 100 + (l - 12) / 18.0f * 100;
+                  else p = 200 + (l - 30) / 170.0f * 100;
+                  return (int) lroundf(std::min(p, 300.0f));
+                indicator:
+                  # Farbe des aktuellen Werts: bis 9 L gruen, 9-15 L Uebergang,
+                  # 15-25 L gelb, 25-35 L Uebergang, ab 35 L rot
+                  arc_color: !lambda |-
+                    struct Stopp { float l; float r, g, b; };
+                    static const Stopp s[] = {
+                      {9, 0x22, 0xC5, 0x5E}, {15, 0xFA, 0xCC, 0x15},
+                      {25, 0xFA, 0xCC, 0x15}, {35, 0xEF, 0x44, 0x44}};
+                    const float l = id(zapfmenge_l);
+                    if (l <= s[0].l) return lv_color_make(s[0].r, s[0].g, s[0].b);
+                    for (int i = 1; i < 4; i++) {
+                      if (l <= s[i].l) {
+                        const float t = (l - s[i - 1].l) / (s[i].l - s[i - 1].l);
+                        return lv_color_make(s[i - 1].r + t * (s[i].r - s[i - 1].r),
+                                             s[i - 1].g + t * (s[i].g - s[i - 1].g),
+                                             s[i - 1].b + t * (s[i].b - s[i - 1].b));
+                      }
+                    }
+                    return lv_color_make(s[3].r, s[3].g, s[3].b);
+            - lvgl.label.update:
+                id: lbl_menge
+                text: !lambda |-
+                  char b[12];
+                  const float l = id(zapfmenge_l);
+                  snprintf(b, sizeof(b), l < 100 ? "%.1f" : "%.0f", l);
+                  for (char &c : b) if (c == '.') c = ',';
+                  return std::string(b);
+            - lvgl.arc.update:
+                id: arc_durchfluss
+                value: !lambda |-
+                  return (int) lroundf(std::min(id(durchfluss_lmin), ${durchfluss_max_lmin}.0f) * 10);
+            - lvgl.label.update:
+                id: lbl_durchfluss
+                text: !lambda |-
+                  char b[16];
+                  snprintf(b, sizeof(b), "%.1f L/min", id(durchfluss_lmin));
+                  for (char &c : b) if (c == '.') c = ',';
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_temperatur
+                text: !lambda |-
+                  const float t = id(temperatur).state;
+                  if (isnan(t)) return std::string("--");
+                  char b[12];
+                  snprintf(b, sizeof(b), "%.1f°", t);
+                  for (char &c : b) if (c == '.') c = ',';
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_feuchte
+                text: !lambda |-
+                  const float h = id(luftfeuchte).state;
+                  if (isnan(h)) return std::string("--");
+                  char b[8];
+                  snprintf(b, sizeof(b), "%.0f %%", h);
+                  return std::string(b);
+            - lvgl.arc.update:
+                id: arc_feuchte
+                value: !lambda |-
+                  const float h = id(luftfeuchte).state;
+                  return isnan(h) ? 0 : (int) lroundf(h);
+            # Wasser fliesst, aber Klima-Seite ist zu sehen -> sofort umschalten
+            - if:
+                condition:
+                  lambda: return id(zapfung_aktiv) && id(seite_klima);
+                then:
+                  - lambda: id(seite_klima) = false;
+                  - lvgl.page.show: seite_wasser
+
+  - interval: ${wechselzeit}
+    then:
+      - if:
+          condition:
+            lambda: return id(ui_ready) && !id(zapfung_aktiv);
+          then:
+            - if:
+                condition:
+                  lambda: return id(seite_klima);
+                then:
+                  - lambda: id(seite_klima) = false;
+                  - lvgl.page.show: seite_wasser
+                else:
+                  - lambda: id(seite_klima) = true;
+                  - lvgl.page.show: seite_klima_page

@@ -1,0 +1,2183 @@
+# =============================================================================
+#  Wasserverbrauch-Anzeige 480
+#  Guition ESP32-S3-4848S040: 4" 480x480 (ST7701S, RGB), Touch GT911,
+#  16 MB Flash, 8 MB PSRAM, Verstaerker NS4168 (I2S)
+#  Seit 16.12.2026: SHT31 (Innentemperatur/Luftfeuchte) am seriellen Anschluss,
+#  als zweiter I2C-Bus (TX GPIO43 = SDA, RX GPIO44 = SCL). Log
+#  ist dafuer aus - Log nur noch uebers Netz (HA-Builder "Logs").
+#
+#  Eine Seite: aussen Bogen Zapfmenge (Drittel 0-12 / 12-30 / 30-200 L,
+#  Farbe fliessend gruen -> gelb -> rot), Zahl in der Ringmitte, innen Bogen
+#  Durchfluss in L/min. Oben rechts ein Punkt: gruen = Home Assistant
+#  verbunden, rot = keine Verbindung.
+#
+#  Daten: Zapfmenge und Durchfluss kommen fertig aus Home Assistant
+#  (sensor.wasser_zapfmenge / sensor.wasser_durchfluss). Ohne HA bleiben die
+#  letzten Werte stehen - der Durchfluss selbst kommt aus der Gruenbeck-Cloud
+#  ueber HA, ohne HA gibt es also nichts zu rechnen.
+#
+#  Alarm (laeuft komplett auf dem ESP):
+#   - Menge: ab "Ton ab" klingelt es, die Lautstaerke steigt bis "Volle
+#     Lautstaerke ab", danach volle Lautstaerke.
+#   - Dauer: laeuft eine Zapfung laenger als "Dauerfluss-Alarm nach", klingelt
+#     es ebenfalls (Lautstaerke steigt ueber eine Minute an).
+#   - Waehrenddessen blinkt die grosse Literzahl gelb <-> rot, schneller
+#     je lauter.
+#   - Tippen irgendwo auf den Bildschirm quittiert bis zur naechsten Zapfung.
+#     Jede Quittung wird auf dem ESP gespeichert und als HA-Ereignis
+#     "esphome.wasser_quittung" gesendet, sobald HA erreichbar ist.
+#
+#  Audio (V2): ESPHome-Mediaplayer "speaker_source" ueber einen Mixer. Die
+#  Klingel ist ein Sample (sounds/klingel.wav) oder ein in HA gewaehlter
+#  Klingelton (MP3/WAV, bis 500 KB, groessere werden gekuerzt), der in den
+#  PSRAM geladen und in Schleife gespielt wird.
+#
+#  Board-Konfiguration (Pins, Init-Sequenz, 16 MHz Pixeltakt) uebernommen aus
+#  der Tessera-Firmware, die auf diesem Geraet lief.
+#
+#  ALLES, was man normalerweise anpasst, steht unten in "substitutions".
+# =============================================================================
+
+substitutions:
+  # --- Geraet ---------------------------------------------------------------
+  geraet_id: "wasserverbrauch-bad-eg"
+  geraet_name: "Wasserverbrauch Bad EG"
+
+  # --- Quellen in Home Assistant --------------------------------------------
+  zapfmenge_entity: "sensor.wasser_zapfmenge"                 # L
+  durchfluss_entity: "sensor.wasser_durchfluss"               # L/min
+  zapfung_aktiv_entity: "input_boolean.wasser_zapfung_aktiv"
+
+  # --- Anzeige --------------------------------------------------------------
+  durchfluss_max_lmin: "20"            # Endwert des inneren Bogens (ganze Zahl)
+
+  # --- Audio (NS4168 nach Umloeten R25-R27 -> R21-R23) -----------------------
+  # Pins im Abschnitt i2s_audio/speaker (BCLK=GPIO1, LRCLK=GPIO2, DATA=GPIO40,
+  # per Pin-Rotationstest 25.11.2026 bestaetigt).
+  piepton_lautstaerke: "0.10"          # Piepton-Test, bewusst leise (x Obergrenze)
+
+  # --- Klingelton aus HA ------------------------------------------------------
+  # Die Dateien liegen in /config/www/wecker (gemeinsam mit dem Wecker), HA
+  # liefert sie unter /local/wecker/ aus. Auswahl in HA:
+  klingelton_entity: "input_select.wasserverbrauch_bad_eg_klingelton"
+  klingelton_basis_url: "http://homeassistant.local:8123/local/wecker/"
+  klingelton_max_bytes: "512000"       # 500 KB; groessere Dateien werden gekuerzt
+
+  # --- Ruheseite --------------------------------------------------------------
+  wetter_entity: "weather.forecast_home"
+  # Template-Sensor in configuration.yaml (Attribute heute/tag1..3)
+  vorhersage_entity: "sensor.wasserverbrauch_bad_eg_wetter_vorhersage"
+
+  # --- Musik (Music Assistant stable ueber seinen Home-Assistant-Anbieter) ----
+  # Der Music-Assistant-Player dieses Displays (nicht die ESPHome-Entitaet!):
+  # er liefert Titel, Interpret, Cover und nimmt Pause/Weiter an.
+  musik_entity: "media_player.wasserverbrauch_bad_eg_lautsprecher_2"
+  ha_basis_url: "http://homeassistant.local:8123"
+  # Auswahlseite (Tippen auf die Ruheseite): Template-Sensor in
+  # configuration.yaml mit den Attributen radio/listen ("Name|URI" je Zeile)
+  musikauswahl_entity: "sensor.wasserverbrauch_bad_eg_musikauswahl"
+  zufall_uri: "library://playlist/4"   # MA: "500 Random tracks (from library)"
+
+# =============================================================================
+
+esphome:
+  name: ${geraet_id}
+  friendly_name: ${geraet_name}
+  includes:
+    - wetter.h
+    - auswahl.h
+  on_boot:
+    - # I2S-Ausgang SOFORT starten und dauerhaft mit Stille laufen lassen.
+      # Ohne laufenden Takt haengen BCLK/LRCLK offen und der NS4168 verstaerkt
+      # Muell: Rauschen, heisser Lautsprecher (V1, und wieder 26.11.2026, als
+      # der Ausgang erst beim ersten Ton startete). Der Waechter im
+      # 1-s-Intervall startet ihn neu, falls er doch einmal anhaelt.
+      priority: 200
+      then:
+        - lambda: |-
+            id(lautsprecher).set_audio_stream_info(audio::AudioStreamInfo(16, 2, 48000));
+            id(lautsprecher).start();
+    - # Spaet starten und LVGL Zeit geben, bevor die Intervalle Widgets
+      # aktualisieren (bekannter Boot-Absturz sonst)
+      priority: -100
+      then:
+        # Hintergrundlicht an (die Helligkeit ist hier schon wiederhergestellt)
+        - script.execute: licht_setzen
+        - delay: 2s
+        - lambda: |-
+            id(ui_ready) = true;
+            // Musikseite: gespeicherte Lautstaerke und Stumm-Zustand anzeigen
+            lv_slider_set_value(id(sld_lautstaerke), (int) lroundf(id(player)->volume * 100.0f), LV_ANIM_OFF);
+            lv_label_set_text(id(lbl_stumm), id(player)->is_muted() ? "\U000F0581" : "\U000F057E");
+            // Auswahlseite: ein Tipp auf einen Eintrag spielt ihn ab
+            auswahl::abspielen = [](const std::string &uri) {
+              // Musikseite sofort zeigen und halten, bis Music Assistant spielt
+              // (sonst kurz Uebersicht, weil der Player noch nicht "playing" ist)
+              id(auswahl_bis_ms) = 0;
+              id(ruhe_trotz_musik) = false;
+              id(musik_halten_bis_ms) = millis() + 30000;
+              id(laden_starten).execute();
+              id(musik_spielen)->execute(uri);
+            };
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true
+    sdkconfig_options:
+      # Panel-Treiber im internen RAM, sonst kann der DMA-Interrupt haengen
+      CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  # Kein serielles Log: TX/RX (GPIO43/44) sind jetzt der I2C-Bus des SHT31.
+  # Das Log gibt es weiter uebers Netz (HA-Builder "Logs"); per USB-C sieht man
+  # nur noch die Meldungen des Bootloaders. Fuer ein USB-Log (Rettung, wenn das
+  # WLAN nicht mehr geht) hier wieder "hardware_uart: UART0" ohne baud_rate: 0
+  # eintragen und den Sensor abziehen.
+  baud_rate: 0
+  tx_buffer_size: 2048
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  # Die Anzeige soll ohne HA weiterlaufen - kein Neustart bei fehlender
+  # Verbindung (Standard waeren 15 min)
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    # Das OTA-Passwort der vorherigen Tessera-Firmware - nur damit klappt das
+    # Update ueber WLAN. Steht in secrets.yaml des ESPHome Device Builders.
+    password: !secret ota_wasserverbrauch_bad_eg
+    # Vor einem Update alles anhalten, was WLAN und CPU belastet: Musik-Stream
+    # (auch in Music Assistant), Klingel/Piepton, Cover-Download. Mit laufender
+    # Musik brach der Upload am 28.11.2026 bei 22 % ab.
+    on_begin:
+      - script.stop: klingel_schleife
+      - script.stop: piepton_schleife
+      - media_player.stop:
+          id: player
+      - media_player.stop:
+          id: player
+          announcement: true
+      - homeassistant.action:
+          action: media_player.media_stop
+          data:
+            entity_id: ${musik_entity}
+      - lambda: id(cover_bild).release();
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Das Geraet meldet sich bis zum ersten Flashen noch als "tester" - feste
+  # Adresse, damit der Builder es findet
+  # use_address: 192.0.2.10   # nur noetig, wenn mDNS nicht geht
+
+# Uhrzeit fuer Ruheseite und Zeitstempel der Quittungen, auch ohne HA
+time:
+  - platform: sntp
+    id: uhr
+    timezone: Europe/Berlin
+
+# Quittungen sollen einen Stromausfall ueberleben: sofort speichern
+preferences:
+  flash_write_interval: 0s
+
+# -----------------------------------------------------------------------------
+#  Zustand
+# -----------------------------------------------------------------------------
+globals:
+  - id: ui_ready
+    type: bool
+    initial_value: "false"
+  - id: zapfung_start_ms               # millis() bei Beginn der Zapfung, 0 = keine
+    type: uint32_t
+    initial_value: "0"
+  - id: alarm_grund                    # 0 = kein Alarm, 1 = Menge, 2 = Dauer
+    type: int
+    initial_value: "0"
+  - id: alarm_lautstaerke              # 0..1, aktuell berechnet
+    type: float
+    initial_value: "0"
+  - id: quittiert                      # bis zum Ende der Zapfung still
+    type: bool
+    initial_value: "false"
+  - id: quittiert_bei_l
+    type: float
+    initial_value: "0"
+  - id: blink_phase
+    type: float
+    initial_value: "0"
+  # Angezeigte Werte - aus HA oder, im Testlauf, simuliert
+  - id: anz_l
+    type: float
+    initial_value: "0"
+  - id: anz_f
+    type: float
+    initial_value: "0"
+  - id: test_aktiv
+    type: bool
+    initial_value: "false"
+  - id: test_t
+    type: float
+    initial_value: "0"
+  # Klingelton aus HA, in den PSRAM geladen (data == nullptr: Standard-Klingel)
+  - id: klingel_ram
+    type: audio::AudioFile
+    initial_value: "{nullptr, 0, audio::AudioFileType::NONE}"
+  - id: klingel_wahl                   # zuletzt aus HA empfangene Auswahl
+    type: std::string
+    initial_value: '""'
+  - id: klingel_versuche               # erneute Download-Versuche seit der Auswahl
+    type: int
+    initial_value: "0"
+  - id: klingel_gekuerzt
+    type: bool
+    initial_value: "false"
+  # Seitenwechsel: millis() am Ende der letzten Zapfung (0 = keine) und die
+  # gerade gezeigte Seite (0 = Ruhe, 1 = Wasser)
+  - id: zapfung_ende_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: seite_aktiv
+    type: int
+    initial_value: "0"
+  # Musik wurde fuer eine Zapfung angehalten -> am Zapfungsende weiter
+  - id: musik_pausiert
+    type: bool
+    initial_value: "false"
+  # Auswahlseite offen bis millis() (0 = zu); Reiter 0 = Radio, 1 = Listen
+  - id: auswahl_bis_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: auswahl_reiter
+    type: int
+    initial_value: "0"
+  # Musikseite offen halten bis millis() (nach Stop: 30 s ohne Beruehrung)
+  - id: musik_halten_bis_ms
+    type: uint32_t
+    initial_value: "0"
+  # Uebersicht trotz laufender Musik ("Zurueck" auf der Auswahlseite); endet
+  # mit Tippen auf die Uebersicht, einer neuen Auswahl oder dem Musikende
+  - id: ruhe_trotz_musik
+    type: bool
+    initial_value: "false"
+  # Ladeanzeige (Spinner auf der Musikseite) nach einer Auswahl: laeuft bis
+  # millis() (0 = aus), bis Music Assistant spielt. "Fertig" ist erst, wenn
+  # nach der Auswahl ein Nicht-Spielen gesehen wurde oder der Titel wechselt
+  # (sonst verschwaende er sofort, wenn vorher schon etwas lief)
+  - id: laden_bis_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: laden_titel
+    type: std::string
+    initial_value: '""'
+  - id: laden_pause_gesehen
+    type: bool
+    initial_value: "false"
+  # millis() der letzten Beruehrung (fuer das Dimmen der Ruheseite)
+  - id: letzte_beruehrung_ms
+    type: uint32_t
+    initial_value: "0"
+  # Warteschlange der Quittungen, die noch nicht an HA gemeldet sind.
+  # Bleibt ueber Neustarts erhalten.
+  - id: q_anzahl
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: q_menge
+    type: std::array<float, 20>
+    restore_value: true
+  - id: q_grund
+    type: std::array<uint8_t, 20>
+    restore_value: true
+  - id: q_zeit                         # Unix-Zeit, 0 = Uhr war noch nicht gestellt
+    type: std::array<uint32_t, 20>
+    restore_value: true
+
+# -----------------------------------------------------------------------------
+#  Einstellungen - erscheinen in HA als Zahl-Entitaeten
+# -----------------------------------------------------------------------------
+number:
+  - platform: template
+    id: ton_ab_l
+    name: "Ton ab"
+    unit_of_measurement: "L"
+    min_value: 1
+    max_value: 200
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:bell-ring
+
+  - platform: template
+    id: voll_ab_l
+    name: "Volle Lautstärke ab"
+    unit_of_measurement: "L"
+    min_value: 1
+    max_value: 200
+    step: 1
+    initial_value: 60
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:volume-high
+
+  - platform: template
+    id: lautstaerke_start
+    name: "Lautstärke Beginn"
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    icon: mdi:volume-low
+
+  - platform: template
+    id: lautstaerke_max
+    name: "Lautstärke maximal"
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    icon: mdi:volume-high
+
+  # Hoechste Aussteuerung des Lautsprechers bei "Lautstaerke maximal" 100 %.
+  # Schutz fuer kleine Lautsprecher - bis V2 fest 30 %.
+  - platform: template
+    id: lautstaerke_obergrenze
+    name: "Lautstärke-Obergrenze"
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    icon: mdi:volume-vibrate
+
+  # Wie lange die Wasseranzeige nach dem Ende einer Zapfung stehen bleibt,
+  # bevor die Ruheseite kommt
+  - platform: template
+    id: nachlauf_s
+    name: "Wasseranzeige Nachlauf"
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 600
+    step: 5
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:timer-sand
+
+  - platform: template
+    id: dauer_alarm_min
+    name: "Dauerfluss-Alarm nach"
+    unit_of_measurement: "min"
+    min_value: 1
+    max_value: 120
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:timer-alert
+
+  - platform: template
+    id: helligkeit
+    name: "Helligkeit"
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    icon: mdi:brightness-6
+    on_value:
+      - script.execute: licht_setzen
+
+  # Wie oft der SHT31 (Innentemperatur, Luftfeuchte) gelesen wird. Wirkt
+  # sofort und bleibt nach einem Neustart erhalten. Eine Messung belegt den
+  # eigenen I2C-Bus nur ca. 2 ms; unter 2 s bringt nichts (der Sensor selbst
+  # braucht einige Sekunden) und fuellt nur die HA-Datenbank.
+  - platform: template
+    id: sensor_intervall_s
+    name: "Abfrageintervall Innensensor"
+    unit_of_measurement: "s"
+    min_value: 2
+    max_value: 300
+    step: 1
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:timer-refresh-outline
+    on_value:
+      - lambda: |-
+          id(innen_sensor).stop_poller();
+          id(innen_sensor).set_update_interval((uint32_t) (x * 1000.0f));
+          id(innen_sensor).start_poller();
+
+  # Ruheseite: nach dieser Zeit ohne Beruehrung dimmen (0 = nie)
+  - platform: template
+    id: dimmen_nach_s
+    name: "Dimmen nach"
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 3600
+    step: 10
+    initial_value: 60
+    restore_value: true
+    optimistic: true
+    mode: box
+    icon: mdi:timer-outline
+
+  - platform: template
+    id: helligkeit_gedimmt
+    name: "Helligkeit gedimmt"
+    unit_of_measurement: "%"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
+    icon: mdi:brightness-4
+    on_value:
+      - script.execute: licht_setzen
+
+# -----------------------------------------------------------------------------
+#  Daten aus Home Assistant
+# -----------------------------------------------------------------------------
+sensor:
+  - platform: homeassistant
+    id: zapfmenge
+    entity_id: ${zapfmenge_entity}
+    internal: true
+
+  - platform: homeassistant
+    id: durchfluss
+    entity_id: ${durchfluss_entity}
+    internal: true
+
+  - platform: homeassistant
+    id: wetter_temp
+    entity_id: ${wetter_entity}
+    attribute: temperature
+    internal: true
+
+  # SHT31 am seriellen Anschluss (zweiter I2C-Bus): Werte im Bad, auch in HA
+  - platform: sht3xd
+    id: innen_sensor
+    i2c_id: sensor_bus
+    address: 0x44
+    update_interval: 30s              # Startwert; gilt, was "Abfrageintervall Innensensor" sagt
+    temperature:
+      id: innen_temp
+      name: "Innentemperatur"
+      accuracy_decimals: 1
+    humidity:
+      id: innen_feuchte
+      name: "Luftfeuchte innen"
+      accuracy_decimals: 0
+
+  # Rueckmeldung: bei welcher Menge zuletzt quittiert wurde
+  - platform: template
+    id: sensor_quittiert_bei
+    name: "Zuletzt quittiert bei"
+    unit_of_measurement: "L"
+    accuracy_decimals: 1
+    icon: mdi:bell-check
+    update_interval: never
+
+binary_sensor:
+  - platform: homeassistant
+    id: zapfung_aktiv
+    entity_id: ${zapfung_aktiv_entity}
+    internal: true
+    on_press:
+      # Im Testmodus zaehlen echte Zapfungen nicht (kein Alarm, keine Pause)
+      - if:
+          condition:
+            switch.is_off: testmodus
+          then:
+            - lambda: id(zapfung_start_ms) = millis();
+            - script.execute: musik_pause
+    on_release:
+      # Zapfung vorbei: Alarm zuruecksetzen, naechstes Mal wieder scharf
+      - lambda: |-
+          id(zapfung_start_ms) = 0;
+          id(zapfung_ende_ms) = std::max<uint32_t>(millis(), 1);
+          id(quittiert) = false;
+          id(alarm_grund) = 0;
+      - script.execute: alarm_aus
+      - script.execute: musik_weiter
+
+  - platform: template
+    id: alarm_laeuft
+    name: "Wasser-Alarm"
+    device_class: problem
+    lambda: return id(alarm_grund) != 0 && !id(quittiert);
+
+switch:
+  # Display gedimmt: schaltet das Geraet selbst nach "Dimmen nach" auf der
+  # Ruheseite ein; HA kann es ein- und ausschalten (z. B. nachts), wirkt aber
+  # nur auf der Uebersicht - Wasser, Musik und Auswahl bleiben immer hell.
+  # Beruehrung, Wasser oder Alarm schalten es aus.
+  - platform: template
+    id: gedimmt
+    name: "Display gedimmt"
+    icon: mdi:brightness-4
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - script.execute: licht_setzen
+    turn_off_action:
+      - lambda: id(letzte_beruehrung_ms) = millis();
+      - script.execute: licht_setzen
+
+  # Testmodus: echte Zapfungen aus HA werden ignoriert (Anzeige bleibt bei 0,
+  # kein Alarm, kein Seitenwechsel, keine Musikpause). Der Schalter "Testlauf"
+  # funktioniert weiter. Bleibt ueber Neustarts erhalten - nach dem Testen
+  # wieder ausschalten!
+  - platform: template
+    id: testmodus
+    name: "Testmodus"
+    icon: mdi:flask-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: |-
+          id(zapfung_start_ms) = 0;
+          id(zapfung_ende_ms) = 0;
+          if (!id(test_aktiv)) id(alarm_grund) = 0;
+      - script.execute: alarm_aus
+
+  # Audio-Test: Piepton 1 kHz im 2-Hz-Takt, leise, endet nach 20 s von selbst
+  - platform: template
+    id: piepton_test
+    name: "Piepton-Test"
+    icon: mdi:volume-vibrate
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - script.execute: piepton_schleife
+      - delay: 20s
+      - switch.turn_off: piepton_test
+    turn_off_action:
+      - script.stop: piepton_schleife
+      - media_player.stop:
+          id: player
+          announcement: true
+
+  # Simuliert eine Zapfung bis 80 L - zum Pruefen von Ring, Farben, Alarm,
+  # Blinken und Quittieren ohne Wasser. Schaltet sich am Ende selbst ab.
+  - platform: template
+    id: testlauf
+    name: "Testlauf"
+    icon: mdi:test-tube
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: |-
+          id(test_t) = 0;
+          id(anz_l) = 0;
+          id(quittiert) = false;
+          id(alarm_grund) = 0;
+          id(test_aktiv) = true;
+      - script.execute: musik_pause
+    turn_off_action:
+      - lambda: |-
+          id(test_aktiv) = false;
+          id(zapfung_ende_ms) = std::max<uint32_t>(millis(), 1);
+          id(quittiert) = false;
+          id(alarm_grund) = 0;
+      - script.execute: alarm_aus
+      - script.execute: musik_weiter
+
+text_sensor:
+  - platform: template
+    id: quittungen_offen
+    name: "Quittungen nicht gemeldet"
+    icon: mdi:tray-full
+    update_interval: 10s
+    lambda: return to_string(id(q_anzahl));
+
+  # Welcher Klingelton geladen ist bzw. warum nicht
+  - platform: template
+    id: klingelton_status
+    name: "Klingelton"
+    icon: mdi:music-note
+    update_interval: never
+
+  # Ruheseite: aktueller Zustand und Vorhersage
+  - platform: homeassistant
+    id: wetter_zustand
+    entity_id: ${wetter_entity}
+    internal: true
+  - platform: homeassistant
+    id: wetter_heute
+    entity_id: ${vorhersage_entity}
+    attribute: heute
+    internal: true
+  - platform: homeassistant
+    id: wetter_tag1
+    entity_id: ${vorhersage_entity}
+    attribute: tag1
+    internal: true
+  - platform: homeassistant
+    id: wetter_tag2
+    entity_id: ${vorhersage_entity}
+    attribute: tag2
+    internal: true
+  - platform: homeassistant
+    id: wetter_tag3
+    entity_id: ${vorhersage_entity}
+    attribute: tag3
+    internal: true
+
+  # Musik: Zustand und Metadaten vom Music-Assistant-Player
+  - platform: homeassistant
+    id: musik_status
+    entity_id: ${musik_entity}
+    internal: true
+  - platform: homeassistant
+    id: musik_titel
+    entity_id: ${musik_entity}
+    attribute: media_title
+    internal: true
+  - platform: homeassistant
+    id: musik_interpret
+    entity_id: ${musik_entity}
+    attribute: media_artist
+    internal: true
+  - platform: homeassistant
+    id: musik_bild
+    entity_id: ${musik_entity}
+    attribute: entity_picture
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: return !x.empty() && x != "unknown" && x != "None";
+          then:
+            - online_image.set_url:
+                id: cover_bild
+                # entity_picture ist meist ein relativer HA-Pfad mit Token
+                url: !lambda |-
+                  return x.rfind("http", 0) == 0 ? x : std::string("${ha_basis_url}") + x;
+
+  # Auswahlseite: Radio-Favoriten und Wiedergabelisten aus Music Assistant
+  - platform: homeassistant
+    id: auswahl_radio
+    entity_id: ${musikauswahl_entity}
+    attribute: radio
+    internal: true
+  - platform: homeassistant
+    id: auswahl_listen
+    entity_id: ${musikauswahl_entity}
+    attribute: listen
+    internal: true
+
+  # Auswahl in HA: "Standard" oder ein Dateiname aus /config/www/wecker.
+  # HA schickt den Wert beim Verbinden (also auch nach jedem Neustart) und bei
+  # jeder Aenderung - dann wird die Datei neu geladen.
+  - platform: homeassistant
+    id: klingelton_auswahl
+    entity_id: ${klingelton_entity}
+    internal: true
+    on_value:
+      - lambda: id(klingel_wahl) = x;
+      - lambda: id(klingel_versuche) = 0;
+      - script.stop: klingelton_erneut
+      - script.execute: klingelton_laden
+
+# -----------------------------------------------------------------------------
+#  Hardware: Display, Touch, Hintergrundlicht
+# -----------------------------------------------------------------------------
+spi:
+  id: lcd_spi
+  clk_pin: GPIO48
+  mosi_pin: GPIO47
+
+i2c:
+  - id: touch_bus
+    sda: GPIO19
+    scl:
+      number: GPIO45
+      ignore_strapping_warning: true
+    scan: true
+  # Zweiter Bus am seriellen Anschluss (UART0-Stecker): dort steckt der SHT31.
+  # TX = GPIO43 -> SDA, RX = GPIO44 -> SCL (am Bad-OG-Display so bestaetigt,
+  # 16.12.2026; andersherum fand der Scan nichts). Im Log muss
+  # "Found device at address 0x44" stehen.
+  - id: sensor_bus
+    sda: GPIO43
+    scl: GPIO44
+    frequency: 50kHz
+    scan: true
+
+display:
+  - platform: st7701s
+    id: anzeige
+    spi_id: lcd_spi
+    spi_mode: MODE0
+    data_rate: 2MHz
+    dimensions:
+      width: 480
+      height: 480
+    color_order: RGB
+    invert_colors: false
+    cs_pin: GPIO39
+    de_pin: GPIO18
+    hsync_pin: GPIO16
+    vsync_pin: GPIO17
+    pclk_pin: GPIO21
+    # 16 MHz: bei 12 MHz flackerte das Panel (Erfahrung aus Tessera)
+    pclk_frequency: 16MHz
+    pclk_inverted: false
+    hsync_front_porch: 10
+    hsync_pulse_width: 8
+    hsync_back_porch: 50
+    vsync_front_porch: 10
+    vsync_pulse_width: 8
+    vsync_back_porch: 20
+    data_pins:
+      red: [11, 12, 13, 14, 0]
+      green: [8, 20, 3, 46, 9, 10]
+      blue: [4, 5, 6, 7, 15]
+    init_sequence:
+      - 1
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x10]
+      - [0xCD, 0x00]
+      - [0xC7, 0x00]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x00]
+      - [0x3A, 0x60]
+      - [0x36, 0x00]
+      - [0x20]
+      - [0x11]
+      - delay 120ms
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: touch
+    i2c_id: touch_bus
+    display: anzeige
+    update_interval: 20ms
+    calibration:
+      x_min: 0
+      x_max: 480
+      y_min: 0
+      y_max: 480
+    # Tippen irgendwo quittiert einen laufenden Alarm
+    on_touch:
+      - if:
+          condition:
+            lambda: return id(alarm_grund) != 0 && !id(quittiert);
+          then:
+            - script.execute: quittieren
+          else:
+            # Uebersicht: ein Tipp (auch gedimmt) weckt auf und oeffnet bei
+            # laufender Musik die Musikseite, sonst die Auswahl (30 s ohne
+            # Beruehrung -> zurueck). Auf der Auswahlseite verlaengert jede Beruehrung.
+            - lambda: |-
+                if (!id(ui_ready)) return;
+                id(letzte_beruehrung_ms) = millis();
+                if (id(gedimmt).state) id(gedimmt).turn_off();
+                if (id(seite_aktiv) == 2) {
+                  // Musikseite: jede Beruehrung haelt sie 30 s offen (auch nach Stop)
+                  id(musik_halten_bis_ms) = millis() + 30000;
+                } else if (id(seite_aktiv) == 3) {
+                  id(auswahl_bis_ms) = std::max<uint32_t>(millis() + 30000, 1);
+                } else if (id(seite_aktiv) == 0) {
+                  const bool laeuft = id(musik_status).state == "playing" || id(musik_status).state == "paused";
+                  if (laeuft) {
+                    id(ruhe_trotz_musik) = false;
+                    id(musik_halten_bis_ms) = millis() + 30000;
+                    id(seite_aktiv) = 2;
+                    id(seite_musik)->get_parent()->show_page(id(seite_musik)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+                  } else {
+                    id(auswahl_oeffnen).execute();
+                  }
+                }
+
+output:
+  - platform: ledc
+    id: licht_pwm
+    pin: GPIO38
+    frequency: 150Hz
+    min_power: 0.01
+    zero_means_zero: true
+
+# -----------------------------------------------------------------------------
+#  Audio (V2)
+#  I2S-Speaker <- Mixer <- zwei Quellen: Musik (Media-Pipeline, Music Assistant)
+#  und Alarm (Ansage-Pipeline, spielt Klingel und Piepton).
+#  Wichtig gegen das V1-Rauschen: timeout never = der I2S-Speaker laeuft
+#  dauerhaft und fuellt Luecken mit Stille, der Takt geht nie aus.
+#  Lautstaerke: der Mixer reicht set_volume an den I2S-Speaker durch
+#  (Software-Lautstaerke, 0..1 = -49..0 dB). Der Mediaplayer setzt sie bei
+#  Aenderungen aus HA; waehrend eines Alarms setzt das 1-s-Intervall sie.
+# -----------------------------------------------------------------------------
+i2s_audio:
+  - id: i2s_bus
+    i2s_bclk_pin: GPIO1
+    i2s_lrclk_pin: GPIO2
+
+speaker:
+  - platform: i2s_audio
+    id: lautsprecher
+    i2s_audio_id: i2s_bus
+    dac_type: external
+    i2s_dout_pin: GPIO40
+    channel: stereo
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    buffer_duration: 500ms
+    timeout: never
+    keep_alive: true
+
+  - platform: mixer
+    id: mixer_spk
+    output_speaker: lautsprecher
+    source_speakers:
+      - id: quelle_musik
+        timeout: never
+      - id: quelle_alarm
+        timeout: never
+
+  # Alarmton auf 48 kHz umrechnen: Der Mixer uebernimmt die Abtastrate des
+  # ersten Tons nach dem Start und lehnt jede andere ab ("Incompatible audio
+  # streams"). Die MP3-Klingeltoene haben 44,1 kHz und blieben deshalb stumm
+  # (20.12.2026).
+  - platform: resampler
+    id: alarm_48k
+    output_speaker: quelle_alarm
+    task_stack_in_psram: true
+
+# Klassischer ESPHome-Mediaplayer: erscheint in HA als media_player, Music
+# Assistant (stable) spielt ueber seinen Home-Assistant-Anbieter darauf ab.
+# Musik laeuft ueber die Media-Pipeline, Klingel/Piepton ueber die
+# Ansage-Pipeline.
+media_player:
+  - platform: speaker
+    id: player
+    name: "Lautsprecher"
+    volume_initial: 0.5
+    # Lautstaerke logarithmisch (gleichmaessig in dB): der Speaker rechnet
+    # 0..1 linear in -49..0 dB um; mit volume_min 0.4 wird 1..100 % zu
+    # -29..0 dB (0 % = aus). Vorher war die untere Haelfte praktisch unhoerbar.
+    volume_min: 0.4
+    task_stack_in_psram: true
+    # Regler und Stumm-Symbol auf der Musikseite nachziehen (erst nach dem
+    # Boot, LVGL muss bereit sein)
+    on_volume:
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lvgl.slider.update:
+                id: sld_lautstaerke
+                value: !lambda return x * 100.0f;
+    on_mute:
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lvgl.label.update:
+                id: lbl_stumm
+                text: "\U000F0581"
+    on_unmute:
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lvgl.label.update:
+                id: lbl_stumm
+                text: "\U000F057E"
+    media_pipeline:
+      speaker: quelle_musik
+      format: FLAC
+    announcement_pipeline:
+      speaker: alarm_48k
+      # MP3: sonst baut ESPHome keinen MP3-Decoder ein (eingebettet sind nur
+      # WAVs), und MP3-Klingeltoene aus HA liessen sich nicht abspielen
+      format: MP3
+    files:
+      - id: klingel_standard
+        file: sounds/klingel.wav
+      - id: piepton
+        file: sounds/piepton.wav
+
+# Cover des laufenden Titels (URL kommt aus entity_picture des MA-Players)
+online_image:
+  - id: cover_bild
+    url: "${ha_basis_url}/"
+    format: AUTO
+    type: RGB565
+    resize: 480x480
+    update_interval: never
+    on_download_finished:
+      - lvgl.image.update:
+          id: img_cover
+          src: cover_bild
+      - lvgl.widget.show: img_cover
+    on_error:
+      - lvgl.widget.hide: img_cover
+
+# Laedt den in HA gewaehlten Klingelton herunter
+http_request:
+  id: http_client
+  verify_ssl: false
+  timeout: 10s
+  buffer_size_rx: 4096
+
+# -----------------------------------------------------------------------------
+#  Ablaeufe
+# -----------------------------------------------------------------------------
+script:
+  - id: alarm_aus
+    then:
+      - script.stop: klingel_schleife
+      - media_player.stop:
+          id: player
+          announcement: true
+      - lambda: |-
+          id(alarm_lautstaerke) = 0;
+          id(blink_phase) = 0;
+          lv_obj_set_style_text_color(id(lbl_menge), lv_color_hex(0xFFFFFF), LV_PART_MAIN);
+          // Lautstaerke des Mediaplayers wiederherstellen (Alarm hatte sie
+          // gesetzt) - gleiche Abbildung wie volume_min/volume_max des Players
+          const float v = id(player).volume;
+          id(lautsprecher).set_volume(v < 0.01f ? 0.0f : 0.4f + v * 0.6f);
+
+  # Spielt die Klingel in Schleife, solange der Alarm laeuft. Lautstaerke
+  # setzt das 1-s-Intervall.
+  - id: klingel_schleife
+    mode: single
+    then:
+      - while:
+          condition:
+            lambda: return id(alarm_grund) != 0 && !id(quittiert);
+          then:
+            - if:
+                condition:
+                  not:
+                    media_player.is_announcing: player
+                then:
+                  - lambda: |-
+                      id(player)->play_file(id(klingel_ram).data != nullptr ? &id(klingel_ram)
+                                                                          : id(klingel_standard),
+                                            true, false);
+                  # dem Player Zeit geben, in den Ansage-Zustand zu wechseln
+                  - delay: 300ms
+            - delay: 50ms
+
+  # Musik fuer eine Zapfung anhalten (nur wenn sie gerade laeuft) und am
+  # Zapfungsende fortsetzen. Ueber den Music-Assistant-Player, damit MA die
+  # Warteschlange anhaelt (nicht nur das Display).
+  - id: musik_pause
+    then:
+      - if:
+          condition:
+            lambda: return id(musik_status).state == "playing";
+          then:
+            - homeassistant.action:
+                action: media_player.media_pause
+                data:
+                  entity_id: ${musik_entity}
+            - lambda: id(musik_pausiert) = true;
+
+  # Auswahlseite: Sender/Liste ueber Music Assistant auf diesem Display spielen
+  - id: musik_spielen
+    parameters:
+      uri: string
+    then:
+      - homeassistant.action:
+          action: music_assistant.play_media
+          data:
+            entity_id: ${musik_entity}
+            media_id: !lambda return uri;
+            enqueue: replace
+
+  # Hintergrundlicht: "Helligkeit gedimmt" wenn gedimmt, sonst "Helligkeit"
+  - id: licht_setzen
+    then:
+      - lambda: |-
+          const float p = id(gedimmt).state ? id(helligkeit_gedimmt).state : id(helligkeit).state;
+          id(licht_pwm).set_level(p / 100.0f);
+
+  # Bedienknoepfe der Musikseite -> Music-Assistant-Player
+  - id: musik_befehl
+    parameters:
+      befehl: string
+    then:
+      # Naechster/vorheriger Titel: Ladeanzeige, bis der neue Titel spielt
+      # (verschwindet beim Titelwechsel, spaetestens nach 20 s)
+      - if:
+          condition:
+            lambda: return befehl == "media_next_track" || befehl == "media_previous_track";
+          then:
+            - script.execute: laden_starten
+      - if:
+          condition:
+            lambda: return befehl == "media_previous_track";
+          then:
+            - homeassistant.action:
+                action: media_player.media_previous_track
+                data:
+                  entity_id: ${musik_entity}
+      - if:
+          condition:
+            lambda: return befehl == "media_play_pause";
+          then:
+            - homeassistant.action:
+                action: media_player.media_play_pause
+                data:
+                  entity_id: ${musik_entity}
+      - if:
+          condition:
+            lambda: return befehl == "media_stop";
+          then:
+            - homeassistant.action:
+                action: media_player.media_stop
+                data:
+                  entity_id: ${musik_entity}
+      - if:
+          condition:
+            lambda: return befehl == "media_next_track";
+          then:
+            - homeassistant.action:
+                action: media_player.media_next_track
+                data:
+                  entity_id: ${musik_entity}
+
+  # Ladeanzeige starten (nach Tipp auf einen Eintrag oder "Zufall")
+  - id: laden_starten
+    then:
+      - lambda: |-
+          id(laden_bis_ms) = std::max<uint32_t>(millis() + 20000, 1);
+          id(laden_titel) = id(musik_titel).state;
+          id(laden_pause_gesehen) = id(musik_status).state != "playing";
+          lv_obj_remove_flag(id(spn_laden), LV_OBJ_FLAG_HIDDEN);
+
+  # Auswahlseite oeffnen (von der Ruheseite per Tippen, von der Musikseite
+  # per Knopf "Auswahl"); 30 s ohne Beruehrung -> zurueck
+  - id: auswahl_oeffnen
+    then:
+      - lambda: |-
+          id(auswahl_bis_ms) = std::max<uint32_t>(millis() + 30000, 1);
+          id(seite_aktiv) = 3;
+          id(auswahl_fuellen).execute();
+          id(seite_auswahl)->get_parent()->show_page(id(seite_auswahl)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+
+  # Auswahlseite fuellen (aktueller Reiter) und Reiter-Knoepfe einfaerben
+  - id: auswahl_fuellen
+    then:
+      - lambda: |-
+          const bool radio = id(auswahl_reiter) == 0;
+          // Radio-Eintraege mit Radio-Symbol davor (Schrift von lbl_stumm = symbol_knopf)
+          auswahl::fuelle(id(auswahl_liste), radio ? id(auswahl_radio).state : id(auswahl_listen).state,
+                          radio ? "\U000F0439" : nullptr,
+                          lv_obj_get_style_text_font(id(lbl_stumm), LV_PART_MAIN));
+          lv_obj_set_style_bg_color(id(btn_reiter_radio), lv_color_hex(radio ? 0x38BDF8 : 0x262626), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(btn_reiter_listen), lv_color_hex(radio ? 0x262626 : 0x38BDF8), LV_PART_MAIN);
+
+  - id: musik_weiter
+    then:
+      - if:
+          condition:
+            lambda: return id(musik_pausiert);
+          then:
+            - lambda: id(musik_pausiert) = false;
+            - homeassistant.action:
+                action: media_player.media_play
+                data:
+                  entity_id: ${musik_entity}
+
+  # Piepton-Test: piepton.wav in Schleife, leise
+  - id: piepton_schleife
+    mode: restart
+    then:
+      - lambda: |-
+          const float a = ${piepton_lautstaerke} * id(lautstaerke_obergrenze).state / 100.0f;
+          id(lautsprecher).set_volume(std::max(0.0f, 1.0f + 20.0f * log10f(std::max(a, 1e-4f)) / 49.0f));
+      - while:
+          condition:
+            switch.is_on: piepton_test
+          then:
+            - if:
+                condition:
+                  not:
+                    media_player.is_announcing: player
+                then:
+                  - media_player.speaker.play_on_device_media_file:
+                      id: player
+                      media_file: piepton
+                      announcement: true
+                  - delay: 300ms
+            - delay: 50ms
+
+  # Neuer Versuch nach abgebrochenem Download: nach 60 s, hoechstens 5-mal je
+  # Auswahl. Der Download haelt die Anzeige an, deshalb nur, wenn weder
+  # gezapft wird noch Musik oder der Testlauf laeuft.
+  - id: klingelton_erneut
+    mode: restart
+    then:
+      - delay: 60s
+      - wait_until:
+          condition:
+            lambda: |-
+              return !id(zapfung_aktiv).state && !id(test_aktiv) && id(musik_status).state != "playing";
+      - script.execute: klingelton_laden
+
+  # Laedt den in HA gewaehlten Klingelton in den PSRAM. "Standard" oder leer =
+  # eingebaute Klingel. Groesser als klingelton_max_bytes: nur der Anfang wird
+  # geladen (MP3 spielt dann einfach kuerzer, bei WAV wird der Dateikopf
+  # angepasst) und HA bekommt eine Meldung.
+  - id: klingelton_laden
+    mode: restart
+    then:
+      # nie den Puffer austauschen, waehrend er klingelt
+      - wait_until:
+          condition:
+            lambda: return id(alarm_grund) == 0 || id(quittiert);
+      - script.stop: klingel_schleife
+      - media_player.stop:
+          id: player
+          announcement: true
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: player
+          timeout: 5s
+      - lambda: |-
+          static const size_t MAX = ${klingelton_max_bytes};
+          RAMAllocator<uint8_t> allocator(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+          auto &file = id(klingel_ram);
+          if (file.data != nullptr) {
+            allocator.deallocate((uint8_t *) file.data, file.length);
+            file.data = nullptr;
+            file.length = 0;
+          }
+          id(klingel_gekuerzt) = false;
+          const std::string wahl = id(klingel_wahl);
+          if (wahl.empty() || wahl == "Standard" || wahl == "unknown" || wahl == "unavailable") {
+            id(klingelton_status).publish_state("Standard-Klingel");
+            return;
+          }
+          // Dateiname fuer die URL kodieren (Leerzeichen, Umlaute, Gedankenstrich ...)
+          std::string url = "${klingelton_basis_url}";
+          for (unsigned char c : wahl) {
+            if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+              url += (char) c;
+            } else {
+              char b[4];
+              snprintf(b, sizeof(b), "%%%02X", c);
+              url += b;
+            }
+          }
+          auto nochmal = []() {
+            if (id(klingel_versuche) >= 5) return;
+            id(klingel_versuche)++;
+            id(klingelton_erneut).execute();
+          };
+          auto container = id(http_client)->get(url);
+          if (container == nullptr) {
+            id(klingelton_status).publish_state("Fehler: keine Verbindung - Standard-Klingel");
+            nochmal();
+            return;
+          }
+          if (!http_request::is_success(container->status_code)) {
+            id(klingelton_status).publish_state("Fehler: HTTP " + std::to_string(container->status_code) +
+                                               " - Standard-Klingel");
+            container->end();
+            return;
+          }
+          const size_t gesamt = container->content_length;  // 0 = unbekannt
+          const size_t soll = (gesamt == 0 || gesamt > MAX) ? MAX : gesamt;
+          uint8_t *buf = allocator.allocate(soll);
+          if (buf == nullptr) {
+            id(klingelton_status).publish_state("Fehler: zu wenig PSRAM - Standard-Klingel");
+            container->end();
+            return;
+          }
+          const auto gelesen = http_request::http_read_fully(container.get(), buf, soll, 4096, id(http_client)->get_timeout());
+          const size_t len = container->get_bytes_read();
+          container->end();
+          // Nur vollstaendige Dateien uebernehmen (bei gekuerzten: bis MAX)
+          if (gelesen.status != http_request::HttpReadStatus::OK || len < 100 ||
+              (gesamt > 0 && len < soll)) {
+            allocator.deallocate(buf, soll);
+            ESP_LOGW("klingelton", "Download unvollstaendig: %u von %u Bytes", (unsigned) len, (unsigned) soll);
+            id(klingelton_status).publish_state("Fehler: Download unvollständig (" + std::to_string(len / 1024) + " von " +
+                                               std::to_string(soll / 1024) + " KB) - Standard-Klingel");
+            nochmal();
+            return;
+          }
+          const bool gekuerzt = gesamt > MAX || (gesamt == 0 && len >= MAX);
+          // Format an der Endung erkennen
+          std::string ext = wahl.size() >= 4 ? wahl.substr(wahl.size() - 4) : "";
+          std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+          const bool wav = ext == ".wav";
+          if (wav && gekuerzt) {
+            // RIFF- und data-Laenge an die gekuerzte Datei anpassen
+            auto setze32 = [&](size_t pos, uint32_t v) {
+              buf[pos] = v; buf[pos + 1] = v >> 8; buf[pos + 2] = v >> 16; buf[pos + 3] = v >> 24;
+            };
+            setze32(4, len - 8);
+            for (size_t p = 12; p + 8 <= len;) {
+              const uint32_t groesse = buf[p + 4] | (buf[p + 5] << 8) | (buf[p + 6] << 16) | (buf[p + 7] << 24);
+              if (memcmp(buf + p, "data", 4) == 0) {
+                setze32(p + 4, len - (p + 8));
+                break;
+              }
+              p += 8 + groesse + (groesse & 1);
+            }
+          }
+          file.data = buf;
+          file.length = len;
+          file.file_type = wav ? audio::AudioFileType::WAV : audio::AudioFileType::MP3;
+          id(klingel_versuche) = 0;
+          id(klingel_gekuerzt) = gekuerzt;
+          std::string status = wahl + " (" + std::to_string(len / 1024) + " KB";
+          if (gekuerzt) status += ", gekürzt von " + std::to_string(gesamt / 1024) + " KB";
+          id(klingelton_status).publish_state(status + ")");
+      - if:
+          condition:
+            lambda: return id(klingel_gekuerzt);
+          then:
+            - homeassistant.action:
+                action: persistent_notification.create
+                data:
+                  title: "Wasserverbrauch Bad EG: Klingelton gekürzt"
+                  notification_id: wasserverbrauch_bad_eg_klingelton
+                  message: !lambda |-
+                    return "Der Klingelton \"" + id(klingel_wahl) + "\" ist größer als " +
+                           std::to_string(${klingelton_max_bytes} / 1024) +
+                           " KB. Es wird nur der Anfang gespielt (" + id(klingelton_status).state + ").";
+
+  - id: quittieren
+    then:
+      - lambda: |-
+          id(quittiert) = true;
+          const float menge = id(anz_l);
+          id(quittiert_bei_l) = menge;
+          id(sensor_quittiert_bei).publish_state(menge);
+          // Quittungen im Testlauf nicht ins Protokoll
+          if (id(test_aktiv)) return;
+          // In die Warteschlange; ist sie voll, faellt der aelteste Eintrag raus
+          auto &n = id(q_anzahl);
+          if (n >= 20) {
+            for (int i = 1; i < 20; i++) {
+              id(q_menge)[i - 1] = id(q_menge)[i];
+              id(q_grund)[i - 1] = id(q_grund)[i];
+              id(q_zeit)[i - 1] = id(q_zeit)[i];
+            }
+            n = 19;
+          }
+          auto jetzt = id(uhr).now();
+          id(q_menge)[n] = menge;
+          id(q_grund)[n] = id(alarm_grund);
+          id(q_zeit)[n] = jetzt.is_valid() ? jetzt.timestamp : 0;
+          n++;
+      - script.execute: alarm_aus
+
+interval:
+  # --- Anzeigewerte: aus HA oder aus dem Testlauf ------------------------
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (id(test_aktiv)) {
+            // Simulierte Zapfung: Durchfluss schwankt um 9 L/min, die Menge
+            // steigt im Zeitraffer um 0,5 L pro Schritt (bis 80 L in ~40 s)
+            id(test_t) += 0.25f;
+            id(anz_f) = 9.0f + 5.0f * sinf(id(test_t) * 0.8f);
+            id(anz_l) += 0.5f;
+            if (id(anz_l) >= 80.0f) id(testlauf).turn_off();
+            return;
+          }
+          if (id(testmodus).state) {
+            // Testmodus: echte Werte aus HA ignorieren
+            id(anz_l) = 0;
+            id(anz_f) = 0;
+            return;
+          }
+          id(anz_l) = isnan(id(zapfmenge).state) ? 0 : id(zapfmenge).state;
+          id(anz_f) = isnan(id(durchfluss).state) ? 0 : id(durchfluss).state;
+
+  # --- Alarm pruefen und Lautstaerke berechnen ---------------------------
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(quittiert)) return;
+          const float l = id(anz_l);
+          const float ab = id(ton_ab_l).state;
+          const float voll = std::max(id(voll_ab_l).state, ab + 0.1f);
+          // Mengen-Alarm nur, solange wirklich gezapft wird (oder der Testlauf
+          // laeuft): Die Literzahl aus HA bleibt nach dem Zapfungsende stehen,
+          // sonst klingelte es danach weiter. Die ersten 2 s zaehlen nicht, da
+          // steht kurz noch die Menge der vorigen Zapfung an.
+          const uint32_t start = id(zapfung_start_ms);
+          const bool zapft = id(test_aktiv) ||
+                             (id(zapfung_aktiv).state && !id(testmodus).state &&
+                              (start == 0 || millis() - start > 2000));
+          float anteil_menge = -1;
+          if (zapft && l >= ab) anteil_menge = std::min((l - ab) / (voll - ab), 1.0f);
+
+          float anteil_dauer = -1;
+          if (id(zapfung_start_ms) != 0) {
+            const float min = (millis() - id(zapfung_start_ms)) / 60000.0f;
+            const float grenze = id(dauer_alarm_min).state;
+            if (min >= grenze) anteil_dauer = std::min(min - grenze, 1.0f);  // 1 min Anstieg
+          }
+
+          if (anteil_menge < 0 && anteil_dauer < 0) {
+            id(alarm_grund) = 0;
+            return;
+          }
+          if (id(alarm_grund) == 0) id(alarm_grund) = anteil_menge >= 0 ? 1 : 2;
+          const float anteil = std::max(anteil_menge, anteil_dauer);
+          const float v0 = id(lautstaerke_start).state / 100.0f;
+          const float v1 = id(lautstaerke_max).state / 100.0f;
+          id(alarm_lautstaerke) = v0 + anteil * (v1 - v0);
+      # Klingel ein/aus und Lautstaerke nachfuehren (der Piepton-Test hat Vorrang)
+      - lambda: |-
+          static bool war_aktiv = false;
+          if (id(piepton_test).state) return;
+          const bool aktiv = id(alarm_grund) != 0 && !id(quittiert);
+          if (aktiv) {
+            // Aussteuerung a = Alarm-Lautstaerke x Obergrenze; der Speaker
+            // erwartet 0..1 linear in dB (-49..0 dB)
+            const float a = id(alarm_lautstaerke) * id(lautstaerke_obergrenze).state / 100.0f;
+            id(lautsprecher).set_volume(std::max(0.0f, 1.0f + 20.0f * log10f(std::max(a, 1e-4f)) / 49.0f));
+            if (!id(klingel_schleife).is_running()) id(klingel_schleife).execute();
+          } else if (war_aktiv) {
+            // Alarm ohne Quittung/Zapfungsende vorbei (z. B. Menge zurueckgesetzt)
+            id(alarm_aus).execute();
+          }
+          war_aktiv = aktiv;
+
+  # --- Alarm-Signal: grosse Literzahl blinkt gelb <-> rot ---------------
+  # (bis 25.11.2026 wechselte der ganze Hintergrund - auf Wunsch geaendert)
+  # Die Wechsel werden mit der Lautstaerke schneller (0,5 bis 2 pro Sekunde)
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (id(alarm_grund) == 0 || id(quittiert)) return;
+          const float hz = 0.5f + 1.5f * id(alarm_lautstaerke);
+          id(blink_phase) += hz * 0.05f;
+          if (id(blink_phase) >= 1.0f) id(blink_phase) -= 1.0f;
+          const uint32_t farbe = id(blink_phase) < 0.5f ? 0xFACC15 : 0xEF4444;  // gelb / rot
+          lv_obj_set_style_text_color(id(lbl_menge), lv_color_hex(farbe), LV_PART_MAIN);
+
+  # --- Offene Quittungen an HA melden, eine pro Durchlauf ----------------
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            lambda: return id(q_anzahl) > 0;
+          then:
+            - if:
+                condition:
+                  api.connected:
+                then:
+                  - homeassistant.event:
+                      event: esphome.wasser_quittung
+                      data:
+                        menge_l: !lambda |-
+                          char b[12]; snprintf(b, sizeof(b), "%.1f", id(q_menge)[0]); return std::string(b);
+                        grund: !lambda |-
+                          return std::string(id(q_grund)[0] == 2 ? "dauer" : "menge");
+                        zeitpunkt: !lambda |-
+                          return to_string(id(q_zeit)[0]);
+                        nachgereicht: !lambda |-
+                          return std::string(id(q_anzahl) > 1 ? "ja" : "nein");
+                  - lambda: |-
+                      auto &n = id(q_anzahl);
+                      for (int i = 1; i < n; i++) {
+                        id(q_menge)[i - 1] = id(q_menge)[i];
+                        id(q_grund)[i - 1] = id(q_grund)[i];
+                        id(q_zeit)[i - 1] = id(q_zeit)[i];
+                      }
+                      n--;
+
+  # --- Waechter: I2S-Ausgang muss immer laufen (siehe on_boot) ------------
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(lautsprecher).is_stopped()) {
+            ESP_LOGW("audio", "I2S-Ausgang stand - neu gestartet (Schutz gegen Rauschen)");
+            id(lautsprecher).start();
+          }
+
+  # --- Seitenwechsel und Ruheseite ---------------------------------------
+  # Wasserseite, solange eine Zapfung laeuft, ein Alarm ansteht, der Testlauf
+  # aktiv ist oder das Zapfungsende kuerzer als der Nachlauf her ist; sonst
+  # die Ruheseite (Uhr, Datum, Wetter).
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lambda: |-
+                const bool zapfung = id(zapfung_aktiv).state && !id(testmodus).state;
+                const bool alarm = id(alarm_grund) != 0;
+                const bool nachlauf = id(zapfung_ende_ms) != 0 &&
+                    (millis() - id(zapfung_ende_ms)) < (uint32_t) (id(nachlauf_s).state * 1000.0f);
+                // Vorrang: Wasser (1) vor Musik (2) vor Ruhe (0)
+                // Musikseite bei Wiedergabe und Pause; nach Stop (oder Ende) bleibt
+                // sie, bis 30 s lang niemand das Display beruehrt hat
+                const bool laeuft = id(musik_status).state == "playing" || id(musik_status).state == "paused";
+                // "Zurueck" auf der Auswahlseite zeigt die Uebersicht trotz Musik;
+                // das endet von selbst, wenn die Musik aufhoert
+                if (!laeuft) id(ruhe_trotz_musik) = false;
+                if (laeuft && !id(ruhe_trotz_musik)) id(musik_halten_bis_ms) = millis() + 30000;
+                const bool musik = !id(ruhe_trotz_musik) &&
+                    (laeuft || (int32_t) (id(musik_halten_bis_ms) - millis()) > 0);
+                int soll = (zapfung || alarm || id(test_aktiv) || nachlauf) ? 1 : (musik ? 2 : 0);
+                // Auswahlseite (3) bleibt offen, solange ihre Zeit laeuft und
+                // kein Wasser fliesst - auch ueber laufende Musik
+                if (soll != 1 && id(auswahl_bis_ms) != 0) {
+                  if ((int32_t) (id(auswahl_bis_ms) - millis()) > 0) soll = 3;
+                  else id(auswahl_bis_ms) = 0;
+                }
+                if (soll != id(seite_aktiv)) {
+                  id(seite_aktiv) = soll;
+                  auto *seite = soll == 1 ? id(seite_wasser)
+                              : soll == 2 ? id(seite_musik)
+                              : soll == 3 ? id(seite_auswahl) : id(seite_ruhe);
+                  seite->get_parent()->show_page(seite->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+                }
+                // Ladeanzeige: weg, sobald Music Assistant die neue Auswahl spielt
+                // (oder nach 20 s, falls nichts kommt)
+                if (id(laden_bis_ms) != 0) {
+                  const bool spielt = id(musik_status).state == "playing";
+                  if (!spielt) id(laden_pause_gesehen) = true;
+                  const bool fertig =
+                      (spielt && (id(laden_pause_gesehen) || id(musik_titel).state != id(laden_titel))) ||
+                      (int32_t) (id(laden_bis_ms) - millis()) <= 0;
+                  if (fertig) {
+                    id(laden_bis_ms) = 0;
+                    lv_obj_add_flag(id(spn_laden), LV_OBJ_FLAG_HIDDEN);
+                  }
+                }
+                // Dimmen nur auf der Uebersicht, nach "Dimmen nach" ohne Beruehrung
+                // und ohne Seitenwechsel (ein Wechsel zaehlt wie eine Beruehrung,
+                // sonst dunkelt die Uebersicht beim Zurueckkehren sofort ab).
+                // Wasser, Musik und Auswahl bleiben immer hell.
+                static int seite_vorher = 0;
+                if (soll != seite_vorher) id(letzte_beruehrung_ms) = millis();
+                seite_vorher = soll;
+                if (id(gedimmt).state && soll != 0) {
+                  id(gedimmt).turn_off();
+                } else if (soll == 0 && !id(gedimmt).state && id(dimmen_nach_s).state > 0 &&
+                           millis() - id(letzte_beruehrung_ms) > (uint32_t) (id(dimmen_nach_s).state * 1000.0f)) {
+                  id(gedimmt).turn_on();
+                }
+                if (soll == 2) {
+                  lv_label_set_text(id(lbl_play_pause),
+                                    id(musik_status).state == "playing" ? "\U000F03E4" : "\U000F040A");
+                  // Text nur bei Aenderung setzen, sonst springt das Laufband zurueck
+                  static std::string titel_alt, interpret_alt;
+                  const std::string &titel = id(musik_titel).state;
+                  const std::string &interpret = id(musik_interpret).state;
+                  if (titel != titel_alt) {
+                    titel_alt = titel;
+                    lv_label_set_text(id(lbl_musik_titel), titel.c_str());
+                  }
+                  if (interpret != interpret_alt) {
+                    interpret_alt = interpret;
+                    lv_label_set_text(id(lbl_musik_interpret), interpret.c_str());
+                  }
+                }
+                if (soll != 0) return;
+
+                // Uhr und Datum
+                auto jetzt = id(uhr).now();
+                if (jetzt.is_valid()) {
+                  lv_label_set_text(id(lbl_uhr), jetzt.strftime("%H:%M").c_str());
+                  static const char *TAGE[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch",
+                                               "Donnerstag", "Freitag", "Samstag"};
+                  static const char *MONATE[] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
+                                                 "August", "September", "Oktober", "November", "Dezember"};
+                  char b[48];
+                  snprintf(b, sizeof(b), "%s, %d. %s", TAGE[jetzt.day_of_week - 1], jetzt.day_of_month,
+                           MONATE[jetzt.month - 1]);
+                  lv_label_set_text(id(lbl_datum), b);
+                }
+
+                // Aktuelles Wetter
+                const std::string zustand = id(wetter_zustand).state;
+                lv_label_set_text(id(lbl_wetter_symbol), wetter::symbol(zustand).c_str());
+                lv_label_set_text(id(lbl_wetter_text), wetter::text(zustand).c_str());
+                if (!isnan(id(wetter_temp).state)) {
+                  char t[16];
+                  snprintf(t, sizeof(t), "%.0f°C", id(wetter_temp).state);
+                  lv_label_set_text(id(lbl_wetter_temp), t);
+                }
+
+                // Innen (SHT31): "Innen 21,5 °C · 48 %", Komma statt Punkt
+                {
+                  const float ti = id(innen_temp).state;
+                  const float fi = id(innen_feuchte).state;
+                  char t[24], f[12], z[48];
+                  if (isnan(ti)) snprintf(t, sizeof(t), "-- °C");
+                  else snprintf(t, sizeof(t), "%.1f °C", ti);
+                  for (char *p = t; *p; p++) if (*p == '.') *p = ',';
+                  if (isnan(fi)) snprintf(f, sizeof(f), "-- %%");
+                  else snprintf(f, sizeof(f), "%.0f %%", fi);
+                  snprintf(z, sizeof(z), "Innen %s · %s", t, f);
+                  lv_label_set_text(id(lbl_innen), z);
+                }
+
+                // Vorhersage: drei Tage nach heute
+                struct Spalte { esphome::homeassistant::HomeassistantTextSensor *quelle; lv_obj_t *name, *symbol, *temp; };
+                const Spalte spalten[] = {
+                    {id(wetter_tag1), id(lbl_tag1_name), id(lbl_tag1_symbol), id(lbl_tag1_temp)},
+                    {id(wetter_tag2), id(lbl_tag2_name), id(lbl_tag2_symbol), id(lbl_tag2_temp)},
+                    {id(wetter_tag3), id(lbl_tag3_name), id(lbl_tag3_symbol), id(lbl_tag3_temp)},
+                };
+                for (const auto &s : spalten) {
+                  const wetter::Tag t = wetter::zerlege(s.quelle->state);
+                  if (!t.gueltig) continue;
+                  lv_label_set_text(s.name, t.wochentag.c_str());
+                  lv_label_set_text(s.symbol, wetter::symbol(t.zustand).c_str());
+                  lv_label_set_text(s.temp, wetter::max_min(t).c_str());
+                }
+
+  # --- Anzeige aktualisieren ---------------------------------------------
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            lambda: return id(ui_ready);
+          then:
+            - lvgl.arc.update:
+                id: arc_verbrauch
+                # Liter -> Bogenwert: jedes Drittel (0-12, 12-30, 30-200 L)
+                # bekommt 100 Einheiten
+                value: !lambda |-
+                  const float l = id(anz_l);
+                  float p;
+                  if (l <= 12) p = l / 12.0f * 100;
+                  else if (l <= 30) p = 100 + (l - 12) / 18.0f * 100;
+                  else p = 200 + (l - 30) / 170.0f * 100;
+                  return (int) lroundf(std::min(p, 300.0f));
+                indicator:
+                  # Farbe des aktuellen Werts: bis 9 L gruen, 9-15 L Uebergang,
+                  # 15-25 L gelb, 25-35 L Uebergang, ab 35 L rot
+                  arc_color: !lambda |-
+                    struct Stopp { float l; float r, g, b; };
+                    static const Stopp s[] = {
+                      {9, 0x22, 0xC5, 0x5E}, {15, 0xFA, 0xCC, 0x15},
+                      {25, 0xFA, 0xCC, 0x15}, {35, 0xEF, 0x44, 0x44}};
+                    const float l = id(anz_l);
+                    if (l <= s[0].l) return lv_color_make(s[0].r, s[0].g, s[0].b);
+                    for (int i = 1; i < 4; i++) {
+                      if (l <= s[i].l) {
+                        const float t = (l - s[i - 1].l) / (s[i].l - s[i - 1].l);
+                        return lv_color_make(s[i - 1].r + t * (s[i].r - s[i - 1].r),
+                                             s[i - 1].g + t * (s[i].g - s[i - 1].g),
+                                             s[i - 1].b + t * (s[i].b - s[i - 1].b));
+                      }
+                    }
+                    return lv_color_make(s[3].r, s[3].g, s[3].b);
+            - lvgl.arc.update:
+                id: arc_durchfluss
+                value: !lambda |-
+                  const float f = id(anz_f);
+                  return (int) lroundf(std::min(f, ${durchfluss_max_lmin}.0f) * 10);
+            - lvgl.label.update:
+                id: lbl_menge
+                text: !lambda |-
+                  char b[12];
+                  const float l = id(anz_l);
+                  snprintf(b, sizeof(b), l < 100 ? "%.1f" : "%.0f", l);
+                  for (char &c : b) if (c == '.') c = ',';
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_durchfluss
+                text: !lambda |-
+                  char b[16];
+                  const float f = id(anz_f);
+                  snprintf(b, sizeof(b), "%.1f L/min", f);
+                  for (char &c : b) if (c == '.') c = ',';
+                  return std::string(b);
+            - lvgl.label.update:
+                id: lbl_status
+                text: !lambda |-
+                  char b[40];
+                  if (id(alarm_grund) != 0 && !id(quittiert))
+                    return std::string("Zum Quittieren tippen");
+                  if (id(quittiert)) {
+                    snprintf(b, sizeof(b), "Quittiert bei %.1f L", id(quittiert_bei_l));
+                    for (char &c : b) if (c == '.') c = ',';
+                    return std::string(b);
+                  }
+                  return std::string("");
+            - lvgl.label.update:
+                id: punkt_ha
+                text_color: !lambda |-
+                  return esphome::api::global_api_server->is_connected()
+                      ? lv_color_hex(0x22C55E) : lv_color_hex(0xEF4444);
+
+# -----------------------------------------------------------------------------
+#  Schriften
+# -----------------------------------------------------------------------------
+font:
+  # Grosse Zahl in der Ringmitte - nur Ziffern und Komma, das spart Flash
+  - file: "gfonts://Montserrat@600"
+    id: schrift_zahl
+    size: 120
+    glyphs: "0123456789,-:"
+
+  # Ruheseite: Texte mit Umlauten und Grad-Zeichen (glyphsets statt glyphs,
+  # sonst fehlt der Grundzeichensatz)
+  - file: "gfonts://Montserrat@500"
+    id: schrift_text
+    size: 30
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Montserrat@500"
+    id: schrift_klein
+    size: 22
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Montserrat@600"
+    id: schrift_temp
+    size: 64
+    bpp: 4
+    glyphs: "0123456789-°C "
+
+  # Wettersymbole (Material Design Icons), passend zu wetter.h
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: symbol_gross
+    size: 110
+    bpp: 4
+    glyphs: &wetter_glyphen
+      - "\U000F0599"
+      - "\U000F0594"
+      - "\U000F0595"
+      - "\U000F0590"
+      - "\U000F0591"
+      - "\U000F0592"
+      - "\U000F0593"
+      - "\U000F067E"
+      - "\U000F0596"
+      - "\U000F0597"
+      - "\U000F0598"
+      - "\U000F067F"
+      - "\U000F059D"
+      - "\U000F059E"
+      - "\U000F0026"
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: symbol_klein
+    size: 52
+    bpp: 4
+    glyphs: *wetter_glyphen
+  # Musikseite: Lautsprecher an / stumm
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: symbol_knopf
+    size: 40
+    bpp: 4
+    glyphs:
+      - "\U000F057E"   # volume-high
+      - "\U000F0581"   # volume-off
+      - "\U000F04AE"   # skip-previous
+      - "\U000F040A"   # play
+      - "\U000F03E4"   # pause
+      - "\U000F04DB"   # stop
+      - "\U000F04AD"   # skip-next
+      - "\U000F0439"   # radio (Auswahlliste)
+  # Statussymbole oben rechts (top_layer)
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: symbol_status
+    size: 30
+    bpp: 4
+    glyphs:
+      - "\U000F05A9"   # wifi
+
+# -----------------------------------------------------------------------------
+#  Oberflaeche
+# -----------------------------------------------------------------------------
+lvgl:
+  displays:
+    - anzeige
+  touchscreens:
+    - touch
+  buffer_size: 25%
+
+  style_definitions:
+    - id: seite
+      bg_color: 0x000000
+      bg_opa: COVER
+      border_width: 0
+      pad_all: 0
+    - id: text_hell
+      text_color: 0xFFFFFF
+    - id: text_grau
+      text_color: 0x8A8A8A
+
+  # Ueber allen Seiten oben rechts: Symbol fuer die HA-Verbindung (WLAN)
+  top_layer:
+    widgets:
+      # WLAN-Symbol = Verbindung zu Home Assistant (gruen = verbunden, rot = nicht)
+      - label:
+          id: punkt_ha
+          align: TOP_RIGHT
+          x: -12
+          y: 10
+          text: "\U000F05A9"
+          text_font: symbol_status
+          text_color: 0xEF4444
+          clickable: false
+
+  pages:
+    # Ruheseite (erste Seite = Startseite): Uhrzeit, Datum, Wetter, 3 Tage
+    - id: seite_ruhe
+      styles: seite
+      widgets:
+        # Innentemperatur und Luftfeuchte (SHT31) oben links, ueber der Uhr
+        - label:
+            id: lbl_innen
+            align: TOP_LEFT
+            x: 14
+            y: 12
+            text: "Innen -- °C · -- %"
+            text_font: schrift_klein
+            styles: text_hell
+            clickable: false
+        - label:
+            id: lbl_uhr
+            align: TOP_MID
+            y: 20
+            text: "--:--"
+            text_font: schrift_zahl
+            styles: text_hell
+        - label:
+            id: lbl_datum
+            align: TOP_MID
+            y: 150
+            text: ""
+            text_font: schrift_text
+            styles: text_grau
+        # Aktuelles Wetter: Symbol links, Temperatur und Zustand rechts
+        - label:
+            id: lbl_wetter_symbol
+            align: TOP_MID
+            x: -95
+            y: 190
+            text: ""
+            text_font: symbol_gross
+            text_color: 0xFACC15
+        - label:
+            id: lbl_wetter_temp
+            align: TOP_LEFT
+            x: 250
+            y: 200
+            text: ""
+            text_font: schrift_temp
+            styles: text_hell
+        - label:
+            id: lbl_wetter_text
+            align: TOP_LEFT
+            x: 250
+            y: 270
+            text: ""
+            text_font: schrift_klein
+            styles: text_grau
+        # Vorhersage: drei Spalten
+        - obj:
+            align: BOTTOM_MID
+            y: -12
+            width: 456
+            height: 150
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: {id: lbl_tag1_name, align: TOP_MID, x: -150, y: 0, text: "", text_font: schrift_klein, styles: text_grau}
+              - label: {id: lbl_tag1_symbol, align: TOP_MID, x: -150, y: 30, text: "", text_font: symbol_klein, text_color: 0xFACC15}
+              - label: {id: lbl_tag1_temp, align: TOP_MID, x: -150, y: 95, text: "", text_font: schrift_klein, styles: text_hell}
+              - label: {id: lbl_tag2_name, align: TOP_MID, x: 0, y: 0, text: "", text_font: schrift_klein, styles: text_grau}
+              - label: {id: lbl_tag2_symbol, align: TOP_MID, x: 0, y: 30, text: "", text_font: symbol_klein, text_color: 0xFACC15}
+              - label: {id: lbl_tag2_temp, align: TOP_MID, x: 0, y: 95, text: "", text_font: schrift_klein, styles: text_hell}
+              - label: {id: lbl_tag3_name, align: TOP_MID, x: 150, y: 0, text: "", text_font: schrift_klein, styles: text_grau}
+              - label: {id: lbl_tag3_symbol, align: TOP_MID, x: 150, y: 30, text: "", text_font: symbol_klein, text_color: 0xFACC15}
+              - label: {id: lbl_tag3_temp, align: TOP_MID, x: 150, y: 95, text: "", text_font: schrift_klein, styles: text_hell}
+
+    # Musikseite (Music Assistant spielt oder pausiert):
+    #   Cover bildschirmfuellend im Hintergrund (abgedunkelt), oben links "Zurueck",
+    #   Titel und Interpret, Lautstaerke quer mit Stumm-Knopf, darunter
+    #   Bedienknoepfe: vorheriger, Play/Pause, Stop, naechster
+    - id: seite_musik
+      styles: seite
+      widgets:
+        # Cover bildschirmfuellend im Hintergrund, darueber eine halbdurch-
+        # sichtige dunkle Flaeche, damit Text und Knoepfe lesbar bleiben
+        - image:
+            id: img_cover
+            align: CENTER
+            src: cover_bild
+            hidden: true
+        - obj:
+            align: CENTER
+            width: 480
+            height: 480
+            bg_color: 0x000000
+            bg_opa: 55%
+            border_width: 0
+            radius: 0
+            clickable: false
+            scrollable: false
+        - button:
+            align: TOP_LEFT
+            x: 12
+            y: 12
+            width: 96
+            height: 48
+            radius: 12
+            shadow_width: 0
+            bg_color: 0x262626
+            widgets:
+              - label: {align: CENTER, text: "Zurück", text_font: schrift_klein, styles: text_hell}
+            on_click:
+              - script.execute: auswahl_oeffnen
+        # Lautstaerke quer ueber den Bedienknoepfen, Stumm-Knopf links davon (erst beim Loslassen
+        # setzen, jede Aenderung wird gespeichert)
+        - slider:
+            id: sld_lautstaerke
+            align: TOP_LEFT
+            x: 80
+            y: 344
+            width: 376
+            height: 28
+            min_value: 0
+            max_value: 100
+            value: 50
+            bg_color: 0x262626
+            indicator:
+              bg_color: 0x38BDF8
+            knob:
+              bg_color: 0xFFFFFF
+            on_release:
+              - lambda: |-
+                  id(player)->make_call().set_volume(lv_slider_get_value(id(sld_lautstaerke)) / 100.0f).perform();
+        - button:
+            id: btn_stumm
+            align: TOP_LEFT
+            x: 16
+            y: 334
+            width: 48
+            height: 48
+            radius: 24
+            bg_color: 0x262626
+            border_width: 0
+            shadow_width: 0
+            widgets:
+              - label:
+                  id: lbl_stumm
+                  align: CENTER
+                  text: "\U000F057E"
+                  text_font: symbol_knopf
+                  styles: text_hell
+            on_click:
+              - lambda: |-
+                  auto call = id(player)->make_call();
+                  call.set_command(id(player)->is_muted() ? media_player::MEDIA_PLAYER_COMMAND_UNMUTE
+                                                          : media_player::MEDIA_PLAYER_COMMAND_MUTE);
+                  call.perform();
+        # Ladeanzeige: dreht, bis die gewaehlte Musik spielt
+        - spinner:
+            id: spn_laden
+            align: TOP_MID
+            y: 120
+            width: 112
+            height: 112
+            spin_time: 1s
+            arc_length: 90deg
+            arc_width: 10
+            arc_color: 0x404040
+            indicator:
+              arc_width: 10
+              arc_color: 0x38BDF8
+            hidden: true
+            clickable: false
+        - label:
+            id: lbl_musik_titel
+            align: TOP_MID
+            y: 266
+            width: 440
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: ""
+            text_font: schrift_text
+            styles: text_hell
+        - label:
+            id: lbl_musik_interpret
+            align: TOP_MID
+            y: 302
+            width: 440
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: ""
+            text_font: schrift_klein
+            styles: text_grau
+        # Bedienknoepfe (wirken auf den Music-Assistant-Player)
+        - button:
+            align: BOTTOM_MID
+            x: -165
+            y: -20
+            width: 96
+            height: 72
+            radius: 16
+            shadow_width: 0
+            bg_color: 0x262626
+            widgets:
+              - label: {align: CENTER, text: "\U000F04AE", text_font: symbol_knopf, styles: text_hell}
+            on_click:
+              - script.execute: {id: musik_befehl, befehl: media_previous_track}
+        - button:
+            align: BOTTOM_MID
+            x: -55
+            y: -20
+            width: 96
+            height: 72
+            radius: 16
+            shadow_width: 0
+            bg_color: 0x38BDF8
+            widgets:
+              - label:
+                  id: lbl_play_pause
+                  align: CENTER
+                  text: "\U000F03E4"
+                  text_font: symbol_knopf
+                  styles: text_hell
+            on_click:
+              - script.execute: {id: musik_befehl, befehl: media_play_pause}
+        - button:
+            align: BOTTOM_MID
+            x: 55
+            y: -20
+            width: 96
+            height: 72
+            radius: 16
+            shadow_width: 0
+            bg_color: 0x262626
+            widgets:
+              - label: {align: CENTER, text: "\U000F04DB", text_font: symbol_knopf, styles: text_hell}
+            on_click:
+              - script.execute: {id: musik_befehl, befehl: media_stop}
+        - button:
+            align: BOTTOM_MID
+            x: 165
+            y: -20
+            width: 96
+            height: 72
+            radius: 16
+            shadow_width: 0
+            bg_color: 0x262626
+            widgets:
+              - label: {align: CENTER, text: "\U000F04AD", text_font: symbol_knopf, styles: text_hell}
+            on_click:
+              - script.execute: {id: musik_befehl, befehl: media_next_track}
+
+    # Musikauswahl (Tippen auf die Ruheseite): Reiter Radio / Listen, Knopf
+    # Zufall, Liste zum Antippen, Zurueck. Nach 30 s ohne Beruehrung zurueck.
+    - id: seite_auswahl
+      styles: seite
+      widgets:
+        - button:
+            id: btn_reiter_radio
+            align: TOP_LEFT
+            x: 16
+            y: 16
+            width: 140
+            height: 56
+            radius: 12
+            shadow_width: 0
+            widgets:
+              - label: {align: CENTER, text: "Radio", text_font: schrift_klein, styles: text_hell}
+            on_click:
+              - lambda: id(auswahl_reiter) = 0;
+              - script.execute: auswahl_fuellen
+        - button:
+            id: btn_reiter_listen
+            align: TOP_MID
+            y: 16
+            width: 140
+            height: 56
+            radius: 12
+            shadow_width: 0
+            widgets:
+              - label: {align: CENTER, text: "Listen", text_font: schrift_klein, styles: text_hell}
+            on_click:
+              - lambda: id(auswahl_reiter) = 1;
+              - script.execute: auswahl_fuellen
+        - button:
+            align: TOP_RIGHT
+            x: -16
+            y: 16
+            width: 140
+            height: 56
+            radius: 12
+            shadow_width: 0
+            bg_color: 0x7C3AED
+            widgets:
+              - label: {align: CENTER, text: "Zufall", text_font: schrift_klein, styles: text_hell}
+            on_click:
+              - lambda: |-
+                  id(auswahl_bis_ms) = 0;
+                  id(ruhe_trotz_musik) = false;
+                  id(musik_halten_bis_ms) = millis() + 30000;
+              - script.execute: laden_starten
+              - script.execute:
+                  id: musik_spielen
+                  uri: "${zufall_uri}"
+        # Liste: Eintraege erzeugt auswahl.h zur Laufzeit
+        - obj:
+            id: auswahl_liste
+            align: TOP_MID
+            y: 88
+            width: 448
+            height: 300
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            # Spalten-Layout und Zeilenabstand setzt auswahl.h (ESPHome verlangt fuer layout:
+            # feste Kind-Widgets, die Liste wird aber zur Laufzeit gefuellt)
+            scrollbar_mode: AUTO
+            text_font: schrift_klein
+            text_color: 0xFFFFFF
+        - button:
+            align: BOTTOM_MID
+            y: -16
+            width: 220
+            height: 56
+            radius: 12
+            shadow_width: 0
+            bg_color: 0x262626
+            widgets:
+              - label: {align: CENTER, text: "Zurück", text_font: schrift_klein, styles: text_hell}
+            # zur Uebersicht, auch wenn Musik laeuft (die laeuft weiter;
+            # Tippen auf die Uebersicht fuehrt zurueck zur Musikseite)
+            on_click:
+              - lambda: |-
+                  id(auswahl_bis_ms) = 0;
+                  id(ruhe_trotz_musik) = true;
+                  id(musik_halten_bis_ms) = 0;
+
+    - id: seite_wasser
+      styles: seite
+      widgets:
+        # Aussen: Zapfmenge, drei gleich grosse Drittel
+        - arc:
+            id: arc_verbrauch
+            align: CENTER
+            width: 464
+            height: 464
+            pad_all: 0
+            min_value: 0
+            max_value: 300
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adv_hittest: true
+            clickable: false
+            arc_width: 30
+            arc_color: 0x262626
+            arc_rounded: false
+            indicator:
+              arc_width: 30
+              arc_color: 0x22C55E
+              arc_rounded: false
+            knob:
+              bg_opa: TRANSP
+
+        # Innen: Durchfluss, 0 bis durchfluss_max_lmin (0,1 L/min)
+        - arc:
+            id: arc_durchfluss
+            align: CENTER
+            width: 388                   # 464 - 2*30 Bogen - 2*8 Abstand
+            height: 388
+            pad_all: 0
+            min_value: 0
+            max_value: ${durchfluss_max_lmin}0
+            value: 0
+            start_angle: 135
+            end_angle: 45
+            adv_hittest: true
+            clickable: false
+            arc_width: 16
+            arc_color: 0x262626
+            arc_rounded: false
+            indicator:
+              arc_width: 16
+              arc_color: 0x38BDF8
+              arc_rounded: false
+            knob:
+              bg_opa: TRANSP
+
+        - label:
+            align: CENTER
+            y: -110
+            text: "Wasserverbrauch"
+            text_font: montserrat_20
+            styles: text_grau
+
+        - label:
+            id: lbl_menge
+            align: CENTER
+            y: -15
+            text: "0,0"
+            text_font: schrift_zahl
+            styles: text_hell
+
+        - label:
+            align: CENTER
+            y: 60
+            text: "Liter"
+            text_font: montserrat_28
+            styles: text_grau
+
+        - label:
+            id: lbl_durchfluss
+            align: CENTER
+            y: 115
+            text: "0,0 L/min"
+            text_font: montserrat_28
+            styles: text_hell
+
+        # Unten in der Luecke des Rings: Hinweis zum Quittieren
+        - label:
+            id: lbl_status
+            align: BOTTOM_MID
+            y: -18
+            text: ""
+            text_font: montserrat_20
+            text_color: 0xEF4444
