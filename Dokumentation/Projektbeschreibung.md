@@ -201,6 +201,9 @@ Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Ans
 - Das serielle Log ist abgeschaltet, weil es dieselben Pins benutzt. Das Log kommt stattdessen über WLAN.
 - Zum Flashen über USB den Sensor am besten abziehen, denn auch USB läuft über RX und TX. Updates über WLAN stört er nicht.
 
+![Stecker P1 mit Belegung, Blick auf die Rückseite des Display-Boards: GND liegt zur RST-Taste hin, +5 V zum Batteriestecker BAT. Aderfarben wie beim fotografierten Gerät](bilder/stecker_p1.svg)
+*Stecker P1 mit Belegung, Blick auf die Rückseite des Display-Boards: GND liegt zur RST-Taste hin, +5 V zum Batteriestecker BAT. Aderfarben wie beim fotografierten Gerät*
+
 
 ### Verwendete GPIOs
 

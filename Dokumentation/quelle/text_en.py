@@ -71,6 +71,7 @@ p("Nothing is lost: GPIO1, GPIO2 and GPIO40 are now needed by the amplifier. RX,
 h3("Serial port as a second I²C bus")
 p("The first I²C bus belongs to the touchscreen. The serial port P1 is repurposed for the SHT31: **TX becomes SDA, RX becomes SCL**. This is purely a firmware setting; nothing has to be changed on the board.")
 ul("P1 supplies **5 V**. The sensor board must be suitable for 5 V on `VIN` and must have no more than 3.3 V on `SDA` and `SCL`.","The serial log is switched off because it uses the same pins. The log is available over Wi-Fi instead.","For flashing via USB it is best to unplug the sensor, because USB also uses RX and TX. It does not interfere with updates over Wi-Fi.")
+bild(("stecker_p1.svg","Connector P1 with pin assignment, seen from the back of the display board: GND is towards the RST button, +5 V towards the battery connector BAT. Wire colours as on the photographed device"))
 h3("GPIOs used")
 tab(("Function","Signal","GPIO"),
  ("Sound (I²S to the NS4168)","BCLK","GPIO1"),("","LRCLK","GPIO2"),("","DATA","GPIO40"),

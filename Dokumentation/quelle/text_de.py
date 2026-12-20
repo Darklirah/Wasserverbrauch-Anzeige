@@ -70,6 +70,7 @@ p("Verloren geht dadurch nichts: GPIO1, GPIO2 und GPIO40 braucht jetzt der Verst
 h3("Serielle Schnittstelle als zweiter I²C-Bus")
 p("Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Anschluss P1 umgenutzt: **TX wird zu SDA, RX wird zu SCL**. Das ist reine Einstellung in der Firmware, am Board muss dafür nichts geändert werden.")
 ul("An P1 liegen **5 V** an. Die Sensorplatine muss für 5 V an `VIN` geeignet sein und darf an `SDA` und `SCL` höchstens 3,3 V haben.","Das serielle Log ist abgeschaltet, weil es dieselben Pins benutzt. Das Log kommt stattdessen über WLAN.","Zum Flashen über USB den Sensor am besten abziehen, denn auch USB läuft über RX und TX. Updates über WLAN stört er nicht.")
+bild(("stecker_p1.svg","Stecker P1 mit Belegung, Blick auf die Rückseite des Display-Boards: GND liegt zur RST-Taste hin, +5 V zum Batteriestecker BAT. Aderfarben wie beim fotografierten Gerät"))
 h3("Verwendete GPIOs")
 tab(("Funktion","Signal","GPIO"),
  ("Ton (I²S zum NS4168)","BCLK","GPIO1"),("","LRCLK","GPIO2"),("","DATA","GPIO40"),

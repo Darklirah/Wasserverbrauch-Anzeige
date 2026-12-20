@@ -1,4 +1,4 @@
-"""Zeichnet ../bilder/umbau_platine.svg: Rückseite des Display-Boards mit den Umbaustellen (vereinfacht, nur Ziffern und Pin-Namen, daher für beide Sprachen)."""
+"""Zeichnet ../bilder/stecker_p1.svg und ../bilder/umbau_platine.svg: Rückseite des Display-Boards mit den Umbaustellen (vereinfacht, nur Ziffern und Pin-Namen, daher für beide Sprachen)."""
 s=[]
 def r(x,y,w,h,f="#fff",c="#44525e",b=1.5,rx=3,x2=""): s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{f}" stroke="{c}" stroke-width="{b}" {x2}/>')
 def t(x,y,a,g=15,c="#1b2430",an="middle",w=400): s.append(f'<text x="{x}" y="{y}" font-size="{g}" fill="{c}" text-anchor="{an}" font-weight="{w}">{a}</text>')
@@ -42,4 +42,20 @@ for i,(a,b,c) in enumerate((("GND","GND","#1b2430"),("RX · GPIO44","SCL","#c79a
     t(738,y+5,a,14,an="end");li(f"M748 {y}H800",c,4);t(810,y+5,b,15,an="start",w=600)
 r(628,420,232,160,"none","#2e8b57",1.5,8);li("M568 204L628 430",G,1.2,'stroke-dasharray="5 4"')
 t(640,412,"P1 → SHT31",15,an="start",w=600)
-open("../bilder/umbau_platine.svg","w",encoding="utf-8").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 620" font-family="Segoe UI,Arial,sans-serif"><defs><marker id="w" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e8b57"/></marker></defs><rect width="880" height="620" fill="#fff"/>'+"".join(s)+"</svg>")
+open("../bilder/umbau_platine.svg","w",encoding="utf-8").write('<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="Segoe UI,Arial,sans-serif"><defs><marker id="w" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e8b57"/></marker></defs><rect width="880" height="620" fill="#fff"/>'+"".join(s)+"</svg>")
+
+# ---------- Stecker P1 mit Belegung: ../bilder/stecker_p1.svg ----------
+s.clear()
+r(20,20,380,360,"#f3efe0",rx=10,b=2)
+t(290,50,"▲ RST",14,"#56646f");t(290,368,"▼ BAT",14,"#56646f");t(368,98,"P1",20,w=700)
+r(250,84,80,232,"#fbfbf8","#44525e",2.5,6);r(262,70,56,16,"#c9ced2",rx=2);r(262,314,56,16,"#c9ced2",rx=2)   # Gehäuse, Lötlaschen
+r(276,104,40,192,"#e6e9ec","#44525e",1.5,4)
+for i,(a,g,si,c,f) in enumerate((("GND","","GND","#1b2430","#1b2430"),("RX","GPIO44","SCL","#e0b400","#8a6d00"),("TX","GPIO43","SDA","#1a9c7c","#117a60"),("+5V","","VIN","#c62828","#c62828"))):
+    y=128+i*48
+    r(222,y-6,30,12,"#b9a25a","#8a7637",1,1)                                          # Lötkontakt
+    t(212,y+6,a,18,an="end",w=700)
+    if g: t(160,y+6,g,17,"#56646f","end")
+    li(f"M296 {y}H560",c,7,'stroke-linecap="round"');r(286,y-7,20,14,"#b9a25a","#8a7637",1,2)
+    t(578,y+7,si,20,f,"start",700)
+r(560,84,150,232,"none","#56646f",2,8);t(635,68,"SHT31",18,w=700)
+open("../bilder/stecker_p1.svg","w",encoding="utf-8").write('<svg xmlns="http://www.w3.org/2000/svg" width="740" height="400" viewBox="0 0 740 400" font-family="Segoe UI,Arial,sans-serif"><rect width="740" height="400" fill="#fff"/>'+"".join(s)+"</svg>")

@@ -55,5 +55,5 @@ print(bA,bB,bC,bD)
 yy=lambda v: dy+g.TIEFE*S+12-v*S
 mass(dx-36*S,yy(9),dx+36*S,yy(9),"72",yy(-13)); mass(dx+36*S,yy(g.TIEFE-9),dx+36*S,yy(9),"%.0f"%(g.TIEFE-18),dx+46.5*S+26,True)
 txt(dx,yy(-13)+24,"Vier Füße Ø 10, Vorderkante unten im Bild",0,"#1b2430",400,13)
-open("out/masszeichnung.svg","w",encoding="utf-8").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1010" font-family="Segoe UI,Arial,sans-serif"><defs><marker id="p" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1.5L10 5L0 8.5z" fill="#b3261e"/></marker></defs><rect width="860" height="1010" fill="#fff"/>'+"\n".join(svg)+"</svg>")
+open("out/masszeichnung.svg","w",encoding="utf-8").write('<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1010" viewBox="0 0 860 1010" font-family="Segoe UI,Arial,sans-serif"><defs><marker id="p" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1.5L10 5L0 8.5z" fill="#b3261e"/></marker></defs><rect width="860" height="1010" fill="#fff"/>'+"\n".join(svg)+"</svg>")
 print(g.TIEFE,g.COV_DY,Z(0))
