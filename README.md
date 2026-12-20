@@ -69,6 +69,11 @@ Diese Entitäten sind nicht Teil des Projekts und müssen in Home Assistant vorh
 | `V1` | erste Version ohne Musik |
 
 
+### Lizenz
+
+[MIT-Lizenz](LICENSE). Ausgenommen sind die auf den Fotos sichtbaren Albumcover und Senderlogos, sie gehören ihren Rechteinhabern.
+
+
 ## English
 
 The display shows **live how much water has already flowed** while you shower or run a tap, and rings when it gets too much or runs for too long. When no water is flowing, it is a bathroom clock, weather display, thermometer and music player.
@@ -117,6 +122,11 @@ These entities are not part of the project and must exist in Home Assistant. The
 | `Dokumentation` | Project description in German and English, images and their sources |
 | `werkzeuge` | Python scripts for testing the devices |
 | `V1` | First version without music |
+
+
+### License
+
+[MIT License](LICENSE). This does not cover the album covers and station logos visible in the photos; they belong to their respective owners.
 
 ## Hinweis / Note
 

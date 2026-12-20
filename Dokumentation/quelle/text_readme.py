@@ -19,6 +19,8 @@ tab(("Entität","Inhalt"),
  ("`sensor.…_musikauswahl`","Attribute `radio` und `listen`, je Zeile Name und URI, getrennt durch einen senkrechten Strich"),("`input_select.…_klingelton`","Dateiname des Klingeltons"),("`media_player.…_lautsprecher_2`","Music-Assistant-Player dieses Geräts"))
 h3("Ordner")
 tab(("Ordner","Inhalt"),("`esphome`","aktuelle Firmware für zwei Geräte (Bad EG, Bad OG) und Testprogramme"),("`CAD/Guition480_Gehaeuse`","Gehäusemodell in build123d und STEP-Druckdateien"),("`Dokumentation`","Projektbeschreibung auf Deutsch und Englisch, Bilder und Quelltext dazu"),("`werkzeuge`","Python-Skripte zum Testen der Geräte"),("`V1`","erste Version ohne Musik"))
+h3("Lizenz")
+p("[MIT-Lizenz](LICENSE). Ausgenommen sind die auf den Fotos sichtbaren Albumcover und Senderlogos, sie gehören ihren Rechteinhabern.")
 
 kap("English")
 p("The display shows **live how much water has already flowed** while you shower or run a tap, and rings when it gets too much or runs for too long. When no water is flowing, it is a bathroom clock, weather display, thermometer and music player.")
@@ -35,3 +37,5 @@ tab(("Entity","Content"),
  ("`sensor.…_musikauswahl`","Attributes `radio` and `listen` (playlists), one name and URI per line, separated by a vertical bar"),("`input_select.…_klingelton`","File name of the ringtone"),("`media_player.…_lautsprecher_2`","Music Assistant player of this device"))
 h3("Folders")
 tab(("Folder","Content"),("`esphome`","Current firmware for two devices (ground floor and upper floor bathroom) and test programs"),("`CAD/Guition480_Gehaeuse`","Case model in build123d and STEP print files"),("`Dokumentation`","Project description in German and English, images and their sources"),("`werkzeuge`","Python scripts for testing the devices"),("`V1`","First version without music"))
+h3("License")
+p("[MIT License](LICENSE). This does not cover the album covers and station logos visible in the photos; they belong to their respective owners.")
