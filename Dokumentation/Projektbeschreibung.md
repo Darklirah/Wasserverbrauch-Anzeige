@@ -22,6 +22,8 @@ Es hilft damit bei drei Dingen:
 
 Die Verbrauchswerte kommen aus Home Assistant. Grundlage ist der Durchfluss, den die Wasserenthärtungsanlage (Grünbeck softliQ) meldet. Die Anzeige, der Alarm und die Bedienung laufen auf dem Gerät selbst.
 
+> ![Stopp-Zeichen](bilder/zeichen_stopp.svg)
+>
 > **Was es nicht ist**  
 > Das Gerät zeigt an und warnt, es sperrt kein Wasser ab. Ohne Verbindung zu Home Assistant bekommt es keine neuen Verbrauchswerte. Als Schutz gegen Wasserschäden ist es nicht gedacht.
 
@@ -164,8 +166,11 @@ Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel.
 
 Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind vier Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt, der serielle Anschluss als zweiter I²C-Bus genutzt und dort die Versorgung von 5 V auf 3,3 V umgebaut.
 
+> [!CAUTION]
+> ![Warnzeichen: gefährliche elektrische Spannung](bilder/warnung_spannung.svg) ![Stopp-Zeichen](bilder/zeichen_stopp.svg)
+>
 > **Zuerst spannungsfrei machen**  
-> USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel: Das Display vor allen Arbeiten davon trennen und nie wieder darauf stecken. Es wird danach nur noch über USB-C versorgt.
+> USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel (230 V): Das Display vor allen Arbeiten davon trennen und **nie wieder darauf stecken**. Es wird danach nur noch über USB-C versorgt.
 
 ![Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt](bilder/umbau_platine.svg)
 *Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt*
@@ -231,6 +236,7 @@ Ab Werk liefert P1 **5 V** über Q1, ein kleines Bauteil im SOT23-Gehäuse, das 
 ![Stecker P1 mit Aufdruck, links daneben Q1 vor dem Entfernen. Die Drahtbrücke fehlt hier noch](bilder/foto_umbau_p1.jpg)
 *Stecker P1 mit Aufdruck, links daneben Q1 vor dem Entfernen. Die Drahtbrücke fehlt hier noch*
 
+> [!CAUTION]
 > **Vorsicht: Die 3,3 V sind nach außen nicht abgesichert**  
 > Mit Q1 ist auch der Kurzschlussschutz entfernt. Ein Kurzschluss am Stecker oder am Sensorkabel trifft direkt die 3,3-V-Versorgung des Boards und kann das Display zerstören. Den Sensor **nur stromlos** an- und abstecken, vorher Belegung und Kurzschlussfreiheit prüfen und nichts anderes an P1 anschließen. Der Aufdruck „+5V“ auf der Platine stimmt nicht mehr.
 
@@ -318,8 +324,20 @@ Gegen eine breit gedrückte erste Schicht hilft ein Ausgleich (Elephant Foot) vo
 *Sensorriegel mit drei Zähnen*
 
 
+### Rastnasen am Cover können abbrechen
+
+Das Cover wird mit den Rastnasen nach oben gedruckt. Die Druckschichten liegen dadurch **quer zu den Nasen**, und genau dort sind sie schwach. Bei Nachdrucken sind Nasen abgebrochen. Es gibt zwei Auswege:
+
+- **Cover festkleben:** ein paar Punkte Sekundenkleber am Rand genügen. So ist es beim gezeigten Gerät gelöst. Hinter das Cover muss man nur wieder, wenn der Lautsprecher defekt ist.
+- **Modell ändern:** die Nasen im CAD-Modell stärker machen und das Cover neu drucken.
+
+> **Vor dem Kleben**  
+> Erst den Ton testen, danach kleben. Den Kleber sparsam auftragen, damit nichts an die Membran des Lautsprechers läuft.
+
+
 ## 6. Sensor vorbereiten: Leitungen von der Rückseite anlöten
 
+> [!CAUTION]
 > **Vor dem Einbau beachten**  
 > Die vier Leitungen müssen von der **Rückseite** der Platine kommen, also von der Seite mit den Kondensatoren und Widerständen. Der Messchip sitzt auf der **Vorderseite**. Nur so passt der Sensorriegel.
 
@@ -395,7 +413,7 @@ Den Lautsprecher in die TPU-Dichtung drücken. Das Kabel läuft durch die Kerbe 
 
 ### Schritt 4: Cover aufrasten
 
-Cover auflegen und an allen sieben Rastnasen andrücken, bis es **ringsum plan** aufliegt. Steht es ab, zuerst auf Stützreste am Lautsprecherring und den Sitz der Dichtung prüfen. Zum Abnehmen unten in die Griffkerbe greifen.
+Cover auflegen und an allen sieben Rastnasen andrücken, bis es **ringsum plan** aufliegt. Steht es ab, zuerst auf Stützreste am Lautsprecherring und den Sitz der Dichtung prüfen. Zum Abnehmen unten in die Griffkerbe greifen. Sind Nasen abgebrochen, das Cover an ein paar Stellen mit Sekundenkleber festkleben, siehe Hinweise zum 3D-Druck.
 
 
 ### Schritt 5: Kabelstopfen setzen

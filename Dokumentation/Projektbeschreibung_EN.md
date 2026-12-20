@@ -22,6 +22,8 @@ It helps with three things:
 
 The usage values come from Home Assistant. They are based on the flow rate reported by the water softener (Grünbeck softliQ). The display, the alarm and the controls run on the device itself.
 
+> ![Stop sign](bilder/zeichen_stopp.svg)
+>
 > **What it is not**  
 > The device displays and warns; it does not shut off any water. Without a connection to Home Assistant it receives no new usage values. It is not intended as protection against water damage.
 
@@ -167,8 +169,11 @@ The display has to be modified before assembly, see the next chapter.
 
 The display is sold as a switch module with relay connections. Sound, the sensor and the slim case require four changes: the audio output is re-soldered, the large connector is removed, the serial port is used as a second I²C bus, and its supply is converted from 5 V to 3.3 V.
 
+> [!CAUTION]
+> ![Warning sign: dangerous voltage](bilder/warnung_spannung.svg) ![Stop sign](bilder/zeichen_stopp.svg)
+>
 > **Disconnect the power first**  
-> Unplug USB. Wall versions with relays have a mains voltage base: separate the display from it before any work and never plug it back on. Afterwards the display is powered via USB-C only.
+> Unplug USB. Wall versions with relays have a mains voltage base (230 V): separate the display from it before any work and **never plug it back on**. Afterwards the display is powered via USB-C only.
 
 ![Back of the display board, simplified sketch. Red: removed, green: used](bilder/umbau_platine.svg)
 *Back of the display board, simplified sketch. Red: removed, green: used*
@@ -234,6 +239,7 @@ As delivered, P1 supplies **5 V** through Q1, a small component in a SOT23 packa
 ![Connector P1 with its labels, Q1 to the left before removal. The wire bridge is not fitted yet](bilder/foto_umbau_p1.jpg)
 *Connector P1 with its labels, Q1 to the left before removal. The wire bridge is not fitted yet*
 
+> [!CAUTION]
 > **Caution: the 3.3 V supply is not protected towards the outside**  
 > Removing Q1 also removes the short-circuit protection. A short at the connector or in the sensor cable directly hits the 3.3 V supply of the board and can destroy the display. Plug and unplug the sensor **only with the power off**, check the pin assignment and for shorts beforehand, and do not connect anything else to P1. The “+5V” label on the board is no longer correct.
 
@@ -321,8 +327,20 @@ An elephant foot compensation of 0.2 mm helps against a squashed first layer. It
 *Sensor latch with three teeth*
 
 
+### The tabs on the cover can break off
+
+The cover is printed with its snap-fit tabs facing up. The print layers therefore run **across the tabs**, which makes them weak at exactly that point. Tabs have broken off on reprints. There are two ways around this:
+
+- **Glue the cover on:** a few dots of superglue along the edge are enough. This is how it was done on the device shown. You only need to get behind the cover again if the speaker fails.
+- **Change the model:** make the tabs thicker in the CAD model and reprint the cover.
+
+> **Before gluing**  
+> Test the sound first, then glue. Use the glue sparingly so that none of it runs onto the speaker cone.
+
+
 ## 6. Preparing the sensor: solder the wires from the back
 
+> [!CAUTION]
 > **Read before assembly**  
 > The four wires must come from the **back** of the board, that is, the side with the capacitors and resistors. The sensor chip sits on the **front**. Only then does the sensor latch fit.
 
@@ -398,7 +416,7 @@ Press the speaker into the TPU gasket. The cable runs through the notch in the g
 
 ### Step 4: Snap on the cover
 
-Position the cover and press it on at all seven tabs until it lies **flat all the way round**. If it sticks out, first check for support residue on the speaker ring and whether the gasket is seated. To remove it, pull at the grip notch at the bottom.
+Position the cover and press it on at all seven tabs until it lies **flat all the way round**. If it sticks out, first check for support residue on the speaker ring and whether the gasket is seated. To remove it, pull at the grip notch at the bottom. If tabs have broken off, glue the cover on at a few points with superglue, see 3D printing notes.
 
 
 ### Step 5: Fit the cable plug

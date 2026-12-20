@@ -5,7 +5,7 @@ from pathlib import Path
 Q=Path(__file__).resolve().parent; Z=Q.parent; H=[];M=[];TOC=[]; PFAD="bilder/"; SPRACHE="de"; NUMMERN=True; VERLINKT=False
 NAMEN={"de":["zweck","funktionen","aufbau","umbau","druck","sensor","zusammenbau"],"en":["purpose","features","design","modification","printing","sensor","assembly"]}
 def fmt(s):
-    s=html.escape(s,quote=False); s=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",s); s=re.sub(r"\[(.+?)\]\(([^)]+)\)",r'<a href="\2">\1</a>',s); return re.sub(r"`(.+?)`",r"<code>\1</code>",s)
+    s=html.escape(s,quote=False); s=re.sub(r"!!(.+?)!!",r'<strong class="rot">\1</strong>',s); s=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",s); s=re.sub(r"\[(.+?)\]\(([^)]+)\)",r'<a href="\2">\1</a>',s); return re.sub(r"`(.+?)`",r"<code>\1</code>",s)
 def uri(n):
     if VERLINKT: return "../bilder/"+n
     t={"png":"image/png","jpg":"image/jpeg","svg":"image/svg+xml"}[n.rsplit(".",1)[1]]
@@ -21,7 +21,11 @@ def leg(*a): H.append('<ol class="leg">'+"".join(f"<li>{fmt(x)}</li>" for x in a
 def tab(kopf,*z):
     H.append('<div class="tab"><table><thead><tr>'+"".join(f"<th>{fmt(x)}</th>" for x in kopf)+"</tr></thead><tbody>"+"".join("<tr>"+"".join(f"<td>{fmt(x)}</td>" for x in r)+"</tr>" for r in z)+"</tbody></table></div>")
     M.append("| "+" | ".join(kopf)+" |\n|"+"---|"*len(kopf)+"\n"+"\n".join("| "+" | ".join(r)+" |" for r in z)+"\n")
-def note(art,kopf,t): H.append(f'<aside class="{art}"><strong>{fmt(kopf)}</strong><p>{fmt(t)}</p></aside>');M.append(f"> **{kopf}**  \n> {t}\n")
+def note(art,kopf,t,*zeichen):
+    """zeichen: (Datei, Beschreibung), …: Warnzeichen links im Kasten. !!Text!! im Text: fett und rot"""
+    z='<div class="zeichen">'+"".join(f'<img src="{uri(n)}" alt="{b}">' for n,b in zeichen)+"</div>" if zeichen else ""
+    H.append(f'<aside class="{art}{" mitz" if zeichen else ""}">{z}<div><strong>{fmt(kopf)}</strong><p>{fmt(t)}</p></div></aside>')
+    M.append(("> [!CAUTION]\n" if art=="danger" else "")+("> "+" ".join(f"![{b}]({PFAD}{n})" for n,b in zeichen)+"\n>\n" if zeichen else "")+f"> **{kopf}**  \n> {t.replace("!!","**")}\n")  # GitHub und Gitea zeigen [!CAUTION] rot
 def bild(*b,kl=""):
     """b: (Datei, Unterschrift)"""
     H.append(f'<div class="bilder n{len(b)} {kl}">'+"".join(f'<figure><a href="#" class="z"><img src="{uri(n)}" alt="{html.escape(t)}"></a><figcaption>{fmt(t)}</figcaption></figure>' for n,t in b)+"</div>")
@@ -44,7 +48,7 @@ code{background:var(--code);border-radius:4px;padding:1px 5px;font-size:.88em;ov
 .bilder{display:grid;gap:16px;margin:18px 0;grid-template-columns:1fr}.n1{max-width:720px}.n1.breit{max-width:none}@media(min-width:640px){.n2{grid-template-columns:1fr 1fr}.n3{grid-template-columns:repeat(3,1fr)}.n4{grid-template-columns:repeat(4,1fr)}.n6{grid-template-columns:repeat(3,1fr)}}@media(max-width:639px){.n4,.n6{grid-template-columns:1fr 1fr}}
 figure{margin:0}figure a{display:block;background:#fff;border:1px solid var(--l);border-radius:8px;overflow:hidden;cursor:zoom-in}img{display:block;width:100%;height:auto}.n2 img,.n3 img,.klein img{aspect-ratio:5/4;object-fit:contain}.n2 img:is([src*="jpeg"],[src$=".jpg"]),.n3 img:is([src*="jpeg"],[src$=".jpg"]){object-fit:cover}figcaption{font-size:14.5px;line-height:1.4;color:var(--g);margin-top:7px}
 .leg{list-style:none;padding:0;counter-reset:n;margin:0 0 18px}.leg li{counter-increment:n;padding-left:36px;position:relative;margin:7px 0}.leg li:before{content:counter(n);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:#b3261e;color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center}
-aside{border-radius:8px;padding:13px 18px;margin:18px 0;background:color-mix(in srgb,var(--c) 11%,var(--k));border:1px solid color-mix(in srgb,var(--c) 45%,var(--k))}aside p{margin:3px 0 0}.info{--c:#1976a8}.warn{--c:#c77700}.danger{--c:#c62828}.ok{--c:#2e8b57}
+aside{border-radius:8px;padding:13px 18px;margin:18px 0;background:color-mix(in srgb,var(--c) 11%,var(--k));border:1px solid color-mix(in srgb,var(--c) 45%,var(--k))}aside p{margin:3px 0 0}.info{--c:#1976a8}.warn{--c:#c77700}.danger{background:#ffd9d9;border:6px solid #d01818;color:#2a0f0f;padding:15px 20px}.mitz{display:flex;gap:20px;align-items:center}.zeichen{flex:none;display:flex;flex-direction:column;gap:12px}.zeichen img{width:96px}.rot{color:#e00000;font-size:1.08em}@media(max-width:639px){.mitz{flex-direction:column;align-items:flex-start;gap:10px}.zeichen{flex-direction:row}}.danger>div>strong{display:block;color:#a80f0f;font-size:1.12em}.danger code{background:#fff3;color:inherit}.ok{--c:#2e8b57}
 .schritt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:18px 0 8px;border-top:1px solid var(--l)}.schritt>b{width:36px;height:36px;border-radius:50%;background:var(--a);color:var(--k);display:grid;place-items:center}.schritt h3{margin:4px 0 6px}@media(max-width:639px){.schritt{grid-template-columns:1fr;gap:8px}}
 dialog{border:0;padding:0;max-width:96vw;max-height:96vh;background:#fff;border-radius:8px}dialog img{width:auto;max-width:96vw;max-height:96vh;min-width:min(90vw,700px);object-fit:contain;cursor:zoom-out}dialog::backdrop{background:#000b}
 pre{background:var(--code);border-radius:8px;padding:12px 16px;overflow-x:auto;font-size:15px}pre code{padding:0;background:none}header .spr{font-size:16px;margin-top:10px}a{color:var(--a)}

@@ -8,7 +8,7 @@ p("It helps with three things:")
 ul("**Saving water:** you see the litres while you shower, not just on the yearly bill.","**Noticing forgotten taps:** if water runs longer than the configured time, the alarm sounds even for a small amount.","**Being useful in between:** when no water is flowing, the device is a clock, weather display, room thermometer and music player.")
 bild(("foto_vorn.jpg","The finished device showing the idle page"),("foto_hinten.jpg","Back with speaker grille and USB-C connection"))
 p("The usage values come from Home Assistant. They are based on the flow rate reported by the water softener (Grünbeck softliQ). The display, the alarm and the controls run on the device itself.")
-note("warn","What it is not","The device displays and warns; it does not shut off any water. Without a connection to Home Assistant it receives no new usage values. It is not intended as protection against water damage.")
+note("warn","What it is not","The device displays and warns; it does not shut off any water. Without a connection to Home Assistant it receives no new usage values. It is not intended as protection against water damage.",("zeichen_stopp.svg","Stop sign"))
 note("ok","What it is","A usage display that helps you reduce your water consumption, plus a bathroom clock and bathroom music player.")
 note("info","The device speaks German","The texts on the screen and the entity names in Home Assistant are German. This guide gives the German name first and the meaning in brackets.")
 
@@ -59,7 +59,7 @@ p("The display has to be modified before assembly, see the next chapter.")
 
 kap("Modifying the display")
 p("The display is sold as a switch module with relay connections. Sound, the sensor and the slim case require four changes: the audio output is re-soldered, the large connector is removed, the serial port is used as a second I²C bus, and its supply is converted from 5 V to 3.3 V.")
-note("danger","Disconnect the power first","Unplug USB. Wall versions with relays have a mains voltage base: separate the display from it before any work and never plug it back on. Afterwards the display is powered via USB-C only.")
+note("danger","Disconnect the power first","Unplug USB. Wall versions with relays have a mains voltage base (230 V): separate the display from it before any work and !!never plug it back on!!. Afterwards the display is powered via USB-C only.",("warnung_spannung.svg","Warning sign: dangerous voltage"),("zeichen_stopp.svg","Stop sign"))
 bild(("umbau_platine.svg","Back of the display board, simplified sketch. Red: removed, green: used"))
 leg("Speaker connector P7, labelled “speak”","Solder bridges for the audio output, enlarged on the right","Large connector H1: removed","Serial port P1: the sensor is connected here","Q1 (SOT23), short-circuit protection for the 5 V on P1: removed","S3, carries 3.3 V: starting point of the wire bridge (green line)")
 h3("Enabling the audio output")
@@ -108,6 +108,10 @@ tab(("Part","Orientation","Recommendation"),
  ("Feet (4 pieces)","Adhesive side on the bed, chamfer on top","TPU, no supports"))
 p("An elephant foot compensation of 0.2 mm helps against a squashed first layer. It also keeps the tab holes clear.")
 bild(("teil_Cover.png","Cover with seven snap-fit tabs"),("teil_Dichtung.png","Gasket, with the notch for the cable at the top"),("teil_Kabelstopfen.png","Cable plug with slit"),("teil_Sensorriegel.png","Sensor latch with three teeth"),kl="klein")
+h3("The tabs on the cover can break off")
+p("The cover is printed with its snap-fit tabs facing up. The print layers therefore run **across the tabs**, which makes them weak at exactly that point. Tabs have broken off on reprints. There are two ways around this:")
+ul("**Glue the cover on:** a few dots of superglue along the edge are enough. This is how it was done on the device shown. You only need to get behind the cover again if the speaker fails.","**Change the model:** make the tabs thicker in the CAD model and reprint the cover.")
+note("warn","Before gluing","Test the sound first, then glue. Use the glue sparingly so that none of it runs onto the speaker cone.")
 
 kap("Preparing the sensor: solder the wires from the back")
 note("danger","Read before assembly","The four wires must come from the **back** of the board, that is, the side with the capacitors and resistors. The sensor chip sits on the **front**. Only then does the sensor latch fit.")
@@ -127,7 +131,7 @@ p("**Have these ready:** supports removed, display modified (audio output, conne
 schritt(1,"Feed the speaker cable through",lambda:p("Pass the cable through the small opening in the wall behind the display and pull it out through the speaker opening at the back. Leave the plug on the display side."))
 schritt(2,"Solder the speaker",lambda:p("Solder the cable to the speaker. The terminals will later point **down** into the recess."))
 schritt(3,"Insert gasket and speaker",lambda:p("Press the speaker into the TPU gasket. The cable runs through the notch in the gasket. Place both together in the pocket, terminals facing down."))
-schritt(4,"Snap on the cover",lambda:p("Position the cover and press it on at all seven tabs until it lies **flat all the way round**. If it sticks out, first check for support residue on the speaker ring and whether the gasket is seated. To remove it, pull at the grip notch at the bottom."))
+schritt(4,"Snap on the cover",lambda:p("Position the cover and press it on at all seven tabs until it lies **flat all the way round**. If it sticks out, first check for support residue on the speaker ring and whether the gasket is seated. To remove it, pull at the grip notch at the bottom. If tabs have broken off, glue the cover on at a few points with superglue, see 3D printing notes."))
 schritt(5,"Fit the cable plug",lambda:p("Slip the plug sideways over the speaker cable using its slit and press it into the opening from the display side until it clicks in. It seals the speaker chamber."))
 schritt(6,"Slide in and lock the sensor",
  lambda:p("Slide the board into the groove on the left from the front: **chip facing outwards** towards the slots, solder joints to the front, wires inwards. Then press the latch in front of it with the teeth towards the board until it clicks in. The teeth sit between the wires."),

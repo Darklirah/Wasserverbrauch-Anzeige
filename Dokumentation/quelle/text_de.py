@@ -8,7 +8,7 @@ p("Es hilft damit bei drei Dingen:")
 ul("**Wasser sparen:** Die Literzahl ist beim Duschen sichtbar, nicht erst auf der Jahresabrechnung.","**Vergessene Hähne bemerken:** Läuft Wasser länger als die eingestellte Zeit, klingelt es auch bei kleiner Menge.","**Nebenbei nützlich sein:** Fließt kein Wasser, ist das Gerät Uhr, Wetteranzeige, Raumthermometer und Musikspieler.")
 bild(("foto_vorn.jpg","Das fertige Gerät mit der Ruheseite"),("foto_hinten.jpg","Rückseite mit Lautsprechergitter und USB-C-Anschluss"))
 p("Die Verbrauchswerte kommen aus Home Assistant. Grundlage ist der Durchfluss, den die Wasserenthärtungsanlage (Grünbeck softliQ) meldet. Die Anzeige, der Alarm und die Bedienung laufen auf dem Gerät selbst.")
-note("warn","Was es nicht ist","Das Gerät zeigt an und warnt, es sperrt kein Wasser ab. Ohne Verbindung zu Home Assistant bekommt es keine neuen Verbrauchswerte. Als Schutz gegen Wasserschäden ist es nicht gedacht.")
+note("warn","Was es nicht ist","Das Gerät zeigt an und warnt, es sperrt kein Wasser ab. Ohne Verbindung zu Home Assistant bekommt es keine neuen Verbrauchswerte. Als Schutz gegen Wasserschäden ist es nicht gedacht.",("zeichen_stopp.svg","Stopp-Zeichen"))
 note("ok","Was es ist","Eine Verbrauchsanzeige als Hilfe zur Reduzierung des Wasserverbrauchs, dazu Bad-Uhr und Bad-Musikplayer.")
 
 kap("Was kann es?")
@@ -58,7 +58,7 @@ p("Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel."
 
 kap("Umbau des Displays")
 p("Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind vier Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt, der serielle Anschluss als zweiter I²C-Bus genutzt und dort die Versorgung von 5 V auf 3,3 V umgebaut.")
-note("danger","Zuerst spannungsfrei machen","USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel: Das Display vor allen Arbeiten davon trennen und nie wieder darauf stecken. Es wird danach nur noch über USB-C versorgt.")
+note("danger","Zuerst spannungsfrei machen","USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel (230 V): Das Display vor allen Arbeiten davon trennen und !!nie wieder darauf stecken!!. Es wird danach nur noch über USB-C versorgt.",("warnung_spannung.svg","Warnzeichen: gefährliche elektrische Spannung"),("zeichen_stopp.svg","Stopp-Zeichen"))
 bild(("umbau_platine.svg","Rückseite des Display-Boards, vereinfachte Skizze. Rot: wird entfernt, grün: wird benutzt"))
 leg("Lautsprecheranschluss P7, Aufdruck „speak“","Lötbrücken für den Tonausgang, rechts vergrößert","Großer Stecker H1: wird entfernt","Serieller Anschluss P1: hier kommt der Sensor dran","Q1 (SOT23), Kurzschlussschutz der 5 V an P1: wird entfernt","S3, hier liegen 3,3 V an: Startpunkt der Drahtbrücke (grüne Linie)")
 h3("Tonausgang freischalten")
@@ -107,6 +107,10 @@ tab(("Teil","Lage","Empfehlung"),
  ("Füße (4 Stück)","Klebefläche auf dem Bett, Fase oben","TPU, keine Stützen"))
 p("Gegen eine breit gedrückte erste Schicht hilft ein Ausgleich (Elephant Foot) von 0,2 mm. Er hält auch die Rastnasen-Löcher frei.")
 bild(("teil_Cover.png","Cover mit sieben Rastnasen"),("teil_Dichtung.png","Dichtung, oben die Kerbe für das Kabel"),("teil_Kabelstopfen.png","Kabelstopfen mit Schlitz"),("teil_Sensorriegel.png","Sensorriegel mit drei Zähnen"),kl="klein")
+h3("Rastnasen am Cover können abbrechen")
+p("Das Cover wird mit den Rastnasen nach oben gedruckt. Die Druckschichten liegen dadurch **quer zu den Nasen**, und genau dort sind sie schwach. Bei Nachdrucken sind Nasen abgebrochen. Es gibt zwei Auswege:")
+ul("**Cover festkleben:** ein paar Punkte Sekundenkleber am Rand genügen. So ist es beim gezeigten Gerät gelöst. Hinter das Cover muss man nur wieder, wenn der Lautsprecher defekt ist.","**Modell ändern:** die Nasen im CAD-Modell stärker machen und das Cover neu drucken.")
+note("warn","Vor dem Kleben","Erst den Ton testen, danach kleben. Den Kleber sparsam auftragen, damit nichts an die Membran des Lautsprechers läuft.")
 
 kap("Sensor vorbereiten: Leitungen von der Rückseite anlöten")
 note("danger","Vor dem Einbau beachten","Die vier Leitungen müssen von der **Rückseite** der Platine kommen, also von der Seite mit den Kondensatoren und Widerständen. Der Messchip sitzt auf der **Vorderseite**. Nur so passt der Sensorriegel.")
@@ -126,7 +130,7 @@ p("**Vorbereitet sein sollten:** Stützen entfernt, Display umgebaut (Tonausgang
 schritt(1,"Lautsprecherkabel durchführen",lambda:p("Das Kabel durch die kleine Öffnung in der Wand hinter dem Display führen und hinten durch die Lautsprecheröffnung herausziehen. Den Stecker auf der Display-Seite lassen."))
 schritt(2,"Lautsprecher anlöten",lambda:p("Das Kabel an den Lautsprecher löten. Die Anschlüsse zeigen später nach **unten** in die Ausbuchtung."))
 schritt(3,"Dichtung und Lautsprecher einsetzen",lambda:p("Den Lautsprecher in die TPU-Dichtung drücken. Das Kabel läuft durch die Kerbe der Dichtung. Beides zusammen in die Tasche setzen, Anschlüsse nach unten."))
-schritt(4,"Cover aufrasten",lambda:p("Cover auflegen und an allen sieben Rastnasen andrücken, bis es **ringsum plan** aufliegt. Steht es ab, zuerst auf Stützreste am Lautsprecherring und den Sitz der Dichtung prüfen. Zum Abnehmen unten in die Griffkerbe greifen."))
+schritt(4,"Cover aufrasten",lambda:p("Cover auflegen und an allen sieben Rastnasen andrücken, bis es **ringsum plan** aufliegt. Steht es ab, zuerst auf Stützreste am Lautsprecherring und den Sitz der Dichtung prüfen. Zum Abnehmen unten in die Griffkerbe greifen. Sind Nasen abgebrochen, das Cover an ein paar Stellen mit Sekundenkleber festkleben, siehe Hinweise zum 3D-Druck."))
 schritt(5,"Kabelstopfen setzen",lambda:p("Den Stopfen über seinen Schlitz seitlich auf das Lautsprecherkabel stecken und von der Display-Seite in die Öffnung drücken, bis er einrastet. Er dichtet die Lautsprecherkammer ab."))
 schritt(6,"Sensor einschieben und verriegeln",
  lambda:p("Die Platine links von vorn in die Nut schieben: **Chip nach außen** zu den Schlitzen, Lötpunkte nach vorn, Leitungen nach innen. Danach den Riegel mit den Zähnen zur Platine davor drücken, bis er einrastet. Die Zähne stehen zwischen den Adern."),
