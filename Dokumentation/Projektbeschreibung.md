@@ -155,14 +155,14 @@ Zum Prüfen gibt es drei Schalter: **Testlauf** simuliert eine Zapfung bis 80 L 
 | Display | Guition ESP32-S3-4848S040, 4 Zoll, 480 × 480, Touch, Versorgung über USB-C |
 | Lautsprecher | Ø 40 mm, 20 mm tief: [verbautes Modell bei Amazon (B0DW5CZZM8)](https://www.amazon.de/dp/B0DW5CZZM8) |
 | Sensor | SHT31-Platine, 10,5 × 13 mm, I²C-Adresse 0x44 |
-| Leitungen | 4 dünne Adern mit Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm |
+| Leitungen | 4 dünne Adern mit 4-poligem Stecker für den Sensor, 2-adriges Lautsprecherkabel ca. 1 × 2 mm mit 2-poligem Stecker, beide Stecker mit Rastermaß 1 mm |
 
 Das Display muss vor dem Einbau umgebaut werden, siehe das nächste Kapitel.
 
 
 ## 4. Umbau des Displays
 
-Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind drei Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt und der serielle Anschluss als zweiter I²C-Bus genutzt.
+Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, Sensor und flaches Gehäuse sind vier Änderungen nötig: Der Tonausgang wird umgelötet, der große Stecker entfernt, der serielle Anschluss als zweiter I²C-Bus genutzt und dort die Versorgung von 5 V auf 3,3 V umgebaut.
 
 > **Zuerst spannungsfrei machen**  
 > USB abziehen. Wandversionen mit Relais haben einen Netzspannungssockel: Das Display vor allen Arbeiten davon trennen und nie wieder darauf stecken. Es wird danach nur noch über USB-C versorgt.
@@ -174,6 +174,8 @@ Das Display wird als Schaltermodul mit Relais-Anschlüssen geliefert. Für Ton, 
 2. Lötbrücken für den Tonausgang, rechts vergrößert
 3. Großer Stecker H1: wird entfernt
 4. Serieller Anschluss P1: hier kommt der Sensor dran
+5. Q1 (SOT23), Kurzschlussschutz der 5 V an P1: wird entfernt
+6. S3, hier liegen 3,3 V an: Startpunkt der Drahtbrücke (grüne Linie)
 
 
 ### Tonausgang freischalten
@@ -182,27 +184,55 @@ Ab Werk führen die Leitungen GPIO1, GPIO2 und GPIO40 zu den Relais. Der Verstä
 
 - Die drei 0-Ω-Brücken **R25, R26 und R27 auslöten** und auf den Nachbarplätzen **R21, R22 und R23 einlöten**.
 - Mit dem Multimeter prüfen: R21–R23 haben Durchgang, R25–R27 sind offen, kein Kurzschluss zwischen den Nachbarplätzen.
-- Den Lautsprecher an P7 anstecken. **Keine der beiden Adern mit GND verbinden**, der Verstärker hat einen Brückenausgang.
+- Den Lautsprecher an P7 anstecken: 2-poliger Stecker, **Rastermaß 1 mm**. **Keine der beiden Adern mit GND verbinden**, der Verstärker hat einen Brückenausgang.
 - Die Relais lassen sich danach nicht mehr verwenden.
+
+![Umgebauter Tonausgang: R21–R23 sind bestückt, R25–R27 leer. Links der Lautsprecheranschluss P7, daneben der Verstärker NS4168](bilder/foto_umbau_ton.jpg)
+*Umgebauter Tonausgang: R21–R23 sind bestückt, R25–R27 leer. Links der Lautsprecheranschluss P7, daneben der Verstärker NS4168*
 
 
 ### Großen Stecker entfernen
 
 Die 8-polige Buchsenleiste **H1** (2 × 4 Kontakte) steht nach hinten ab und passt nicht in den nur 5 mm tiefen Freiraum hinter dem Display. Deshalb wird sie ausgelötet. Danach die Lötflächen auf Kurzschlüsse prüfen, denn 5 V und GND liegen dort dicht bei den GPIOs.
 
-Verloren geht dadurch nichts: GPIO1, GPIO2 und GPIO40 braucht jetzt der Verstärker. RX, TX, GND und 5 V gibt es auch am kleinen Stecker P1.
+Verloren geht dadurch nichts: GPIO1, GPIO2 und GPIO40 braucht jetzt der Verstärker. RX, TX und GND gibt es auch am kleinen Stecker P1.
+
+![Der große Stecker H1 vor dem Entfernen](bilder/foto_umbau_h1.jpg)
+*Der große Stecker H1 vor dem Entfernen*
 
 
 ### Serielle Schnittstelle als zweiter I²C-Bus
 
-Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Anschluss P1 umgenutzt: **TX wird zu SDA, RX wird zu SCL**. Das ist reine Einstellung in der Firmware, am Board muss dafür nichts geändert werden.
+Der erste I²C-Bus gehört dem Touchscreen. Für den SHT31 wird der serielle Anschluss P1 umgenutzt: **TX wird zu SDA, RX wird zu SCL**. Die Umstellung der Signale ist reine Einstellung in der Firmware. Nur die Versorgung muss umgebaut werden, siehe unten.
 
-- An P1 liegen **5 V** an. Die Sensorplatine muss für 5 V an `VIN` geeignet sein und darf an `SDA` und `SCL` höchstens 3,3 V haben.
+- Der Sensorstecker ist 4-polig mit **Rastermaß 1 mm**.
 - Das serielle Log ist abgeschaltet, weil es dieselben Pins benutzt. Das Log kommt stattdessen über WLAN.
 - Zum Flashen über USB den Sensor am besten abziehen, denn auch USB läuft über RX und TX. Updates über WLAN stört er nicht.
 
-![Stecker P1 mit Belegung, Blick auf die Rückseite des Display-Boards: GND liegt zur RST-Taste hin, +5 V zum Batteriestecker BAT. Aderfarben wie beim fotografierten Gerät](bilder/stecker_p1.svg)
-*Stecker P1 mit Belegung, Blick auf die Rückseite des Display-Boards: GND liegt zur RST-Taste hin, +5 V zum Batteriestecker BAT. Aderfarben wie beim fotografierten Gerät*
+![Stecker P1 nach dem Umbau, Blick auf die Rückseite des Display-Boards. GND liegt zur RST-Taste hin. Am Pin mit dem Aufdruck „+5V“ liegen jetzt 3,3 V](bilder/stecker_p1.svg)
+*Stecker P1 nach dem Umbau, Blick auf die Rückseite des Display-Boards. GND liegt zur RST-Taste hin. Am Pin mit dem Aufdruck „+5V“ liegen jetzt 3,3 V*
+
+
+### Versorgung an P1 von 5 V auf 3,3 V umbauen
+
+Ab Werk liefert P1 **5 V** über Q1, ein kleines Bauteil im SOT23-Gehäuse, das den Ausgang gegen Kurzschluss schützt. Der Sensor soll mit 3,3 V laufen, deshalb **muss Q1 entfernt werden**, und der Pin wird neu versorgt.
+
+1. **Q1 komplett auslöten.** Bleibt er drin, treffen 5 V und 3,3 V aufeinander, und das Board kann zerstört werden.
+2. Mit dem Multimeter prüfen: Der Pin „+5V“ von P1 hat keine Verbindung mehr zur 5-V-Versorgung, und die drei Lötpads von Q1 sind untereinander nicht verbunden.
+3. Eine isolierte **Drahtbrücke vom Lötpunkt S3 (3,3 V) zum einzelnen Lötpad von Q1** einlöten. Von diesem Pad führt die Leiterbahn zum Pin „+5V“ von P1. Die beiden anderen Pads von Q1 bleiben frei. Vorher an S3 nachmessen, dass dort 3,3 V anliegen.
+4. Vor dem Anstecken des Sensors messen: zwischen dem Pin „+5V“ und GND müssen **3,3 V** anliegen.
+
+![Rot eingekreist: Q1, muss entfernt werden. Grün: die einzulötende Drahtbrücke von S3 zum Lötpad von Q1. Das rote Kabel stammt von früheren Versuchen und gehört nicht dazu](bilder/foto_umbau_bruecke.jpg)
+*Rot eingekreist: Q1, muss entfernt werden. Grün: die einzulötende Drahtbrücke von S3 zum Lötpad von Q1. Das rote Kabel stammt von früheren Versuchen und gehört nicht dazu*
+
+![Q1 beim Auslöten: Ein Anschluss ist schon gelöst. Das Bauteil muss ganz entfernt werden](bilder/foto_umbau_q1.jpg)
+*Q1 beim Auslöten: Ein Anschluss ist schon gelöst. Das Bauteil muss ganz entfernt werden*
+
+![Stecker P1 mit Aufdruck, links daneben Q1 vor dem Entfernen. Die Drahtbrücke fehlt hier noch](bilder/foto_umbau_p1.jpg)
+*Stecker P1 mit Aufdruck, links daneben Q1 vor dem Entfernen. Die Drahtbrücke fehlt hier noch*
+
+> **Vorsicht: Die 3,3 V sind nach außen nicht abgesichert**  
+> Mit Q1 ist auch der Kurzschlussschutz entfernt. Ein Kurzschluss am Stecker oder am Sensorkabel trifft direkt die 3,3-V-Versorgung des Boards und kann das Display zerstören. Den Sensor **nur stromlos** an- und abstecken, vorher Belegung und Kurzschlussfreiheit prüfen und nichts anderes an P1 anschließen. Der Aufdruck „+5V“ auf der Platine stimmt nicht mehr.
 
 
 ### Verwendete GPIOs
@@ -313,7 +343,7 @@ Im Gehäuse zeigt der Messchip nach außen zu den Schlitzen. Die Rückseite der 
 | `SDA` | grün | TX (GPIO43) |
 | `SCL` | gelb | RX (GPIO44) |
 | `GND` | schwarz | GND |
-| `VIN` | rot | +5V |
+| `VIN` | rot | Aufdruck „+5V“, nach dem Umbau 3,3 V |
 
 Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Belegung, nicht die Aderfarbe: Vor dem ersten Einschalten am eigenen Stecker nachprüfen.
 
@@ -345,7 +375,7 @@ Auf der Platine ist SDA als „SAA/RH“ aufgedruckt. Entscheidend ist die Beleg
 8. Display
 9. Vier Füße
 
-**Vorbereitet sein sollten:** Stützen entfernt, Display umgebaut (Tonausgang, Stecker H1), Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.
+**Vorbereitet sein sollten:** Stützen entfernt, Display umgebaut (Tonausgang, Stecker H1 und Q1 entfernt, 3,3 V an P1), Firmware aufgespielt, Sensorleitungen von der Rückseite angelötet. Am besten alles vor dem Einbau einmal lose zusammenstecken und mit **Piepton-Test** und der Anzeige „Innen … °C“ prüfen.
 
 
 ### Schritt 1: Lautsprecherkabel durchführen

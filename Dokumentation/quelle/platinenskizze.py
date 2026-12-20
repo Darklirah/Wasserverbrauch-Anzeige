@@ -26,7 +26,8 @@ for i,(a,b) in enumerate((("GND","GND"),("GPIO40","RXD"),("GPIO2","TXD"),("GPIO1
     for x in(434,456): r(x-4,y-4,8,8,"#44525e",b=0,rx=1)
     t(414,y+5,a,12,an="end");t(476,y+5,b,12,an="start")
 li("M416 376L474 474M474 376L416 474",R,3)
-nr(90,205,1);nr(181,199,2);nr(500,425+65,3);nr(500,150,4)
+r(452,204,20,16,"#fff",R,2);li("M449 201L475 223M475 201L449 223",R,2.5);t(462,197,"Q1",13,w=600);r(457,226,10,9,"#b9a25a","#8a7637",1,1);s.append(f'<circle cx="473" cy="95" r="7" fill="#b9a25a" stroke="#8a7637"/>');t(473,80,"S3",13,w=600);li("M473 95L488 112V231H463",G,4);nr(444,95,6);nr(436,212,5)
+nr(90,205,1);nr(181,199,2);nr(500,425+65,3);nr(554,262,4)
 # Detail Brücken
 li("M204 248L628 120M204 282L628 372","#b3261e",1.2,'stroke-dasharray="5 4"')
 r(628,100,232,292,"#fff","#b3261e",1.5,8)
@@ -37,7 +38,7 @@ for i,(a,b) in enumerate((("R21","R25"),("R23","R27"),("R22","R26"))):
     li(f"M764 {y+23}H728",G,3,'marker-end="url(#w)"')
 t(744,382,"0 Ω",14,"#56646f")
 # Detail Anschluss Sensor
-for i,(a,b,c) in enumerate((("GND","GND","#1b2430"),("RX · GPIO44","SCL","#c79a00"),("TX · GPIO43","SDA","#158a6f"),("+5V","VIN","#c62828"))):
+for i,(a,b,c) in enumerate((("GND","GND","#1b2430"),("RX · GPIO44","SCL","#c79a00"),("TX · GPIO43","SDA","#158a6f"),("„+5V“ = 3V3","VIN","#c62828"))):
     y=452+i*34
     t(738,y+5,a,14,an="end");li(f"M748 {y}H800",c,4);t(810,y+5,b,15,an="start",w=600)
 r(628,420,232,160,"none","#2e8b57",1.5,8);li("M568 204L628 430",G,1.2,'stroke-dasharray="5 4"')
@@ -54,6 +55,7 @@ for i,(a,g,si,c,f) in enumerate((("GND","","GND","#1b2430","#1b2430"),("RX","GPI
     y=128+i*48
     r(222,y-6,30,12,"#b9a25a","#8a7637",1,1)                                          # Lötkontakt
     t(212,y+6,a,18,an="end",w=700)
+    if a=="+5V": li("M170 272H214",R,2.5);t(160,y+6,"3V3",18,R,"end",700)
     if g: t(160,y+6,g,17,"#56646f","end")
     li(f"M296 {y}H560",c,7,'stroke-linecap="round"');r(286,y-7,20,14,"#b9a25a","#8a7637",1,2)
     t(578,y+7,si,20,f,"start",700)
